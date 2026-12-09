@@ -271,9 +271,6 @@
     <div id="qEditorMsg"></div>
     <div id="qList"></div>
     <div class="btnrow">
-      <button class="ghostbtn" id="qExportBtn" type="button" data-i18n="exportSet">ファイルに ほぞん</button>
-      <button class="ghostbtn" id="qImportBtn" type="button" data-i18n="importSet">ファイルから よむ</button>
-      <input type="file" id="qImportFile" accept=".json,application/json" class="hidden">
       <button class="bigbtn green" id="qEditorBackBtn" type="button" data-i18n="done">できた</button>
     </div>
     <div class="btnrow">
@@ -444,8 +441,7 @@ const I18N = {
     editorTitle:"✏️ わたしの もんだい", setName:"セットの なまえ",
     newSet:"＋ あたらしい セット", deleteSet:"セットを けす",
     kanaLabel:"もんだい（かな）", romajiLabel:"ローマ字",
-    addQuestion:"＋ もんだいを たす", exportSet:"ファイルに ほぞん",
-    importSet:"ファイルから よむ", done:"できた",
+    addQuestion:"＋ もんだいを たす", done:"できた",
     sampleCsv:"⬇ CSV サンプル", importCsv:"⬆ CSVから よむ", saveChange:"💾 へんこうを ほぞん",
     cancelEdit:"やめる", setInfo:"セット：{name}（{n}もん）",
     editorHint:"もんだいは この ブラウザに ほぞんされます。さいだい 20もん。",
@@ -500,8 +496,7 @@ const I18N = {
     editorTitle:"✏️ Moje pytania", setName:"Nazwa zestawu",
     newSet:"＋ Nowy zestaw", deleteSet:"Usuń zestaw",
     kanaLabel:"Pytanie (kana)", romajiLabel:"Romaji",
-    addQuestion:"＋ Dodaj pytanie", exportSet:"Zapisz do pliku",
-    importSet:"Wczytaj z pliku", done:"Gotowe",
+    addQuestion:"＋ Dodaj pytanie", done:"Gotowe",
     sampleCsv:"⬇ Przykładowy CSV", importCsv:"⬆ Wczytaj z CSV", saveChange:"💾 Zapisz zmianę",
     cancelEdit:"Anuluj", setInfo:"Zestaw: {name} ({n} pytań)",
     editorHint:"Pytania zapisują się w tej przeglądarce. Maksymalnie 20 pytań.",
@@ -1108,35 +1103,6 @@ for(const id of ["qKanaInput","qRomajiInput"])
   $(id).addEventListener("keydown",e=>{
     if(e.key==="Enter"){ e.preventDefault(); addCustomQuestion(); }
   });
-$("qExportBtn").addEventListener("click",()=>{
-  const data=JSON.stringify(
-    {name:activeSet().name,questions:activeSet().questions},null,2);
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));
-  a.download="romaji-questions.json";
-  a.click(); URL.revokeObjectURL(a.href);
-});
-$("qImportBtn").addEventListener("click",()=>$("qImportFile").click());
-$("qImportFile").addEventListener("change",async e=>{
-  const file=e.target.files[0]; e.target.value="";
-  if(!file) return;
-  try{
-    const data=JSON.parse(await file.text());
-    const raw=Array.isArray(data)?data:data.questions;
-    if(!Array.isArray(raw)) throw new Error("bad format");
-    const questions=raw.filter(q=>Array.isArray(q)&&q.length>=2)
-      .map(q=>[String(q[0]).trim().slice(0,40),
-               String(q[1]).trim().toLowerCase().slice(0,60)])
-      .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
-      .slice(0,MAX_CUSTOM_QUESTIONS);
-    if(!questions.length) throw new Error("no questions");
-    customSets.push({
-      name:String(data.name||t("defaultSetName")).slice(0,60),questions});
-    activeSetIdx=customSets.length-1;
-    saveCustomSets(); renderEditor();
-    msg("qEditorMsg","✅ "+t("importOk"),"ok");
-  }catch(err){ msg("qEditorMsg","⚠️ "+t("importError"),"err"); }
-});
 /* ---- CSV sample / import ----
    The sample has two columns: かな | ローマ字. */
 const SAMPLE_QUESTIONS=[

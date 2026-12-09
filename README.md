@@ -14,7 +14,7 @@ Firebase Realtime Database.
   3 trudny (30 zdań). Liczba pytań: 5 / 10 / 15 / 20.
 - Nauczyciel może też utworzyć własne zestawy pytań
   (kana + romaji, maks. 20 pytań w zestawie, wiele zestawów,
-  zapis w przeglądarce, eksport/import do pliku JSON).
+  zapis w przeglądarce).
   W edytorze pytań można też pobrać przykładowy plik CSV
   (dwie kolumny: かな | ローマ字, z przykładowymi pytaniami;
   gdy zestaw ma już pytania, plik zawiera te pytania) i wczytać
