@@ -41,6 +41,9 @@
             "mistakes": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000"
             },
+            "nickname": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+            },
             "online": {
               ".validate": "newData.isBoolean()"
             },

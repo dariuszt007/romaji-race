@@ -90,7 +90,7 @@
   .tracks.two{grid-template-columns:1fr 1fr;column-gap:18px}
   @media (max-width:760px){.tracks.two{grid-template-columns:1fr}}
   .lane{display:flex;align-items:center;gap:8px}
-  .lane .who{width:64px;flex:none;text-align:right;font-weight:900;font-size:14px}
+  .lane .who{width:110px;flex:none;text-align:right;font-weight:900;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lane .who .pos{color:var(--muted);font-weight:700;font-size:12px;display:block}
   .lane.me .who{color:var(--accent)}
   .road{position:relative;flex:1;height:26px;border-radius:8px;
@@ -151,7 +151,7 @@
       <div class="mode" id="modeStudent" role="button" tabindex="0">
         <div class="ico">🧒</div>
         <h2 data-i18n="student">児童</h2>
-        <p data-i18n="studentDesc">コードと IDで はいる</p>
+        <p data-i18n="studentDesc">コードと ニックネームで はいる</p>
       </div>
     </div>
   </section>
@@ -220,8 +220,9 @@
                autocapitalize="characters" spellcheck="false" placeholder="ABC123">
       </div>
       <div>
-        <label class="f" data-i18n="studentId">ID（1〜40）</label>
-        <input type="number" id="sId" min="1" max="40" inputmode="numeric" placeholder="1">
+        <label class="f" data-i18n="nickname">ニックネーム</label>
+        <input type="text" id="sNickname" maxlength="12" autocomplete="off"
+               spellcheck="false" placeholder="たろう">
       </div>
     </div>
     <div class="btnrow">
@@ -329,7 +330,7 @@
         <button class="ghostbtn hidden" id="resetRaceBtn" type="button" data-i18n="resetRace">もういちど</button>
         <button class="ghostbtn hidden" id="endRaceBtn" type="button" data-i18n="endRace">おわる</button>
         <button class="ghostbtn hidden" id="csvBtn" type="button">CSV</button>
-        <button class="ghostbtn hidden" id="removeIdBtn" type="button" data-i18n="removeId">IDを けす</button>
+        <button class="ghostbtn hidden" id="removeIdBtn" type="button" data-i18n="removeId">参加者を けす</button>
         <button class="ghostbtn" id="copyLinkBtn" type="button" data-i18n="copyLink">リンクを コピー</button>
         <button class="ghostbtn" id="leaveBtn" type="button" data-i18n="leave">でる</button>
       </div>
@@ -358,7 +359,7 @@
       <div style="overflow-x:auto">
         <table class="results">
           <thead><tr>
-            <th data-i18n="place">じゅんい</th><th>ID</th>
+            <th data-i18n="place">じゅんい</th><th data-i18n="nickname">ニックネーム</th>
             <th data-i18n="time">タイム</th>
             <th data-i18n="accuracy">せいかくさ</th>
             <th data-i18n="mistakes">ミス</th>
@@ -395,12 +396,12 @@ const I18N = {
   ja: {
     title:"ローマ字レース", subtitle:"みんなで ローマ字タイピング きょうそう！",
     teacher:"先生", teacherDesc:"レースを つくる",
-    student:"児童", studentDesc:"コードと IDで はいる",
+    student:"児童", studentDesc:"コードと ニックネームで はいる",
     teacherSetup:"先生：レースを つくる", level:"レベル",
     level1:"1 やさしい", level2:"2 ふつう", level3:"3 むずかしい",
     qCount:"もんだい数", createRoom:"レースを つくる", back:"もどる",
     studentJoin:"児童：レースに はいる", roomCode:"レースコード",
-    studentId:"ID（1〜40）", join:"はいる",
+    nickname:"ニックネーム", join:"はいる",
     startRace:"レース スタート！", resetRace:"もういちど", endRace:"おわる",
     copyLink:"リンクを コピー", leave:"でる",
     results:"けっか", place:"じゅんい", time:"タイム",
@@ -410,9 +411,10 @@ const I18N = {
     joined:"はいった人", waiting:"先生の スタートを まっています…",
     getReady:"ようい…", go:"スタート！", finished:"ゴール！",
     question:"もんだい", rank:"いま", placeSuffix:"い",
-    idTaken:"その IDは もう つかわれています。べつの IDに してください。",
+    nicknameTaken:"その ニックネームは もう つかわれています。べつの なまえに してください。",
+    raceFull:"この レースは まんいんです。",
     roomNotFound:"その コードの レースは ありません。",
-    enterCodeId:"コードと ID（1〜40）を いれてください。",
+    enterCodeId:"コードと ニックネームを いれてください。",
     connecting:"つないでいます…", copied:"コピーしました！",
     you:"あなた",
     allFinished:"みんな ゴールしました！", raceEnded:"レースが おわりました",
@@ -421,14 +423,14 @@ const I18N = {
     error:"エラーが おきました。もういちど ためしてください。",
     authError:"Firebase の「匿名ログイン」が ゆうこうに なっていません。",
     notFinished:"まだ ゴールしていない",
-    removeId:"IDを けす", enterIdToRemove:"けす ID（1〜40）を いれてください",
-    removedByTeacher:"先生が IDを けしました。もういちど はいってください。",
+    removeId:"参加者を けす", enterIdToRemove:"けす 人の ニックネームを いれてください",
+    removedByTeacher:"先生が あなたを けしました。もういちど はいってください。",
     qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた レベル",
     orderLabel:"じゅんばん", orderSequential:"じゅんばんどおり",
     orderRandom:"ランダム", playersLabel:"参加人数（2〜40）",
     waitingPlayer:"まっています",
     idOutOfRange:"IDは 1〜{max} です。",
-    cannotReduce:"はいっている IDより すくなくは できません。さきに IDを けしてください。",
+    cannotReduce:"はいっている 人より すくなくは できません。さきに 参加者を けしてください。",
     idTooBig:"IDは 参加人数いかに してください。",
     sourceCustom:"わたしの もんだい", editQuestions:"✏️ もんだいを つくる",
     editorTitle:"✏️ わたしの もんだい", setName:"セットの なまえ",
@@ -448,12 +450,12 @@ const I18N = {
   pl: {
     title:"Wyścig romaji", subtitle:"Konkurs pisania romaji dla całej klasy!",
     teacher:"Nauczyciel", teacherDesc:"Tworzy wyścig",
-    student:"Uczeń", studentDesc:"Wchodzi kodem i ID",
+    student:"Uczeń", studentDesc:"Wchodzi kodem i nickname",
     teacherSetup:"Nauczyciel: utwórz wyścig", level:"Poziom",
     level1:"1 łatwy", level2:"2 średni", level3:"3 trudny",
     qCount:"Liczba pytań", createRoom:"Utwórz wyścig", back:"Wróć",
     studentJoin:"Uczeń: dołącz do wyścigu", roomCode:"Kod wyścigu",
-    studentId:"ID (1–40)", join:"Dołącz",
+    nickname:"Nickname", join:"Dołącz",
     startRace:"Start wyścigu!", resetRace:"Jeszcze raz", endRace:"Zakończ",
     copyLink:"Kopiuj link", leave:"Wyjdź",
     results:"Wyniki", place:"Miejsce", time:"Czas",
@@ -463,9 +465,10 @@ const I18N = {
     joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",
     getReady:"Przygotuj się…", go:"START!", finished:"META!",
     question:"Pytanie", rank:"Teraz", placeSuffix:". miejsce",
-    idTaken:"To ID jest już zajęte. Wybierz inne.",
+    nicknameTaken:"Ten nickname jest już zajęty. Wybierz inny.",
+    raceFull:"Ten wyścig jest już pełny.",
     roomNotFound:"Nie ma wyścigu o tym kodzie.",
-    enterCodeId:"Wpisz kod i ID (1–40).",
+    enterCodeId:"Wpisz kod i nickname.",
     connecting:"Łączenie…", copied:"Skopiowano!",
     you:"Ty",
     allFinished:"Wszyscy na mecie!", raceEnded:"Wyścig zakończony",
@@ -474,14 +477,14 @@ const I18N = {
     error:"Wystąpił błąd. Spróbuj jeszcze raz.",
     authError:"W Firebase nie włączono logowania anonimowego.",
     notFinished:"nie ukończył",
-    removeId:"Usuń ID", enterIdToRemove:"Podaj ID do usunięcia (1–40)",
-    removedByTeacher:"Nauczyciel usunął Twoje ID. Dołącz jeszcze raz.",
+    removeId:"Usuń uczestnika", enterIdToRemove:"Podaj nickname uczestnika do usunięcia",
+    removedByTeacher:"Nauczyciel usunął Cię z wyścigu. Dołącz jeszcze raz.",
     qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe poziomy",
     orderLabel:"Kolejność", orderSequential:"Po kolei",
     orderRandom:"Losowo", playersLabel:"Liczba uczestników (2–40)",
     waitingPlayer:"czeka",
     idOutOfRange:"ID musi być od 1 do {max}.",
-    cannotReduce:"Nie można ustawić mniej niż najwyższe dołączone ID. Najpierw usuń to ID.",
+    cannotReduce:"Nie można ustawić mniej niż liczba dołączonych uczestników. Najpierw usuń uczestnika.",
     idTooBig:"ID nie może być większe od liczby uczestników.",
     sourceCustom:"Moje pytania", editQuestions:"✏️ Twórz pytania",
     editorTitle:"✏️ Moje pytania", setName:"Nazwa zestawu",
@@ -665,7 +668,8 @@ const $ = id => document.getElementById(id);
 const state = {
   mode: null,            // "teacher" | "student"
   roomCode: null,
-  myId: null,            // student ID 1..40
+  myId: null,            // internal slot 1..maxPlayers
+  myNickname: null,
   room: null,            // {status, level, count, seed, startAt, hostUid}
   players: {},           // id -> {uid, progress, qIndex, correctChars, mistakes, finishMs, online}
   questions: [],
@@ -769,7 +773,7 @@ function renderRoomHead(){
     `<span class="chip">${t("levelLabel")}: <b>${r.level||"-"}</b></span>`+
     `<span class="chip">${t("countLabel")}: <b>${r.count||"-"}</b></span>`+
     `<span class="chip"><b>${statusText}</b></span>`+
-    (state.myId?`<span class="chip">ID: <b>${state.myId}</b> ${carFor(state.myId)}</span>`:"");
+    (state.myId?`<span class="chip">${carFor(state.myId)} <b>${esc(state.myNickname||"")}</b></span>`:"");
   const isTeacher = state.mode==="teacher";
   $("teacherSettings").classList.toggle("hidden", !isTeacher);
   if(isTeacher){
@@ -815,7 +819,7 @@ function renderTracks(){
     const p=state.players[id];
     if(!p){
       return `<div class="lane offline">
-        <div class="who">ID ${id}
+        <div class="who">${id}.
           <span class="pos">${t("waitingPlayer")}</span></div>
         <div class="road"><span class="finishflag">🏁</span></div>
         <div class="pct">—</div>
@@ -824,7 +828,7 @@ function renderTracks(){
     const pct=Math.round((p.progress||0)*100);
     const left=3+(p.progress||0)*94;
     return `<div class="lane ${id===state.myId?"me":""} ${p.finishMs!=null?"finished":""} ${p.online===false?"offline":""}">
-      <div class="who">ID ${id}${id===state.myId?" ★":""}
+      <div class="who">${esc(p.nickname||("ID "+id))}${id===state.myId?" ★":""}
         <span class="pos">${pos[id]}${lang==="ja"?"い":""}</span></div>
       <div class="road"><span class="car" style="left:${left}%">${carFor(id)}</span>
         <span class="finishflag">🏁</span></div>
@@ -902,10 +906,10 @@ function renderResults(){
   $("podium").innerHTML=[1,0,2].filter(i=>ranked[i]).map(i=>{
     const p=ranked[i];
     return `<div class="pod ${cls[i]}"><div class="medal">${medals[i]}</div>
-      <div>${carFor(p.id)} ID ${p.id}</div><div>${fmtTime(p.finishMs)}</div></div>`;
+      <div>${carFor(p.id)} ${esc(p.nickname||("ID "+p.id))}</div><div>${fmtTime(p.finishMs)}</div></div>`;
   }).join("");
   $("resultsBody").innerHTML=ranked.map((p,i)=>`<tr class="${p.id===state.myId?"me":""}">
-    <td>${i+1}</td><td>${carFor(p.id)} ${p.id}</td>
+    <td>${i+1}</td><td>${carFor(p.id)} ${esc(p.nickname||("ID "+p.id))}</td>
     <td>${p.finishMs!=null?fmtTime(p.finishMs):t("notFinished")}</td>
     <td>${accuracyOf(p)}%</td><td>${p.mistakes||0}</td></tr>`).join("");
 }
@@ -1455,9 +1459,9 @@ $("rSource").addEventListener("change", async e=>{
   }catch(err){ fbError(err,"raceMsg"); }
 });
 $("csvBtn").addEventListener("click", ()=>{
-  const rows=[["place","id","time_sec","accuracy_pct","mistakes","finished"]];
+  const rows=[["place","nickname","time_sec","accuracy_pct","mistakes","finished"]];
   rankedPlayers().forEach((p,i)=>rows.push([
-    i+1,p.id,p.finishMs!=null?(p.finishMs/1000).toFixed(1):"",
+    i+1,(p.nickname||("ID "+p.id)).replace(/,/g," "),p.finishMs!=null?(p.finishMs/1000).toFixed(1):"",
     accuracyOf(p),p.mistakes||0,p.finishMs!=null?"yes":"no"]));
   const csv="\ufeff"+rows.map(r=>r.join(",")).join("\r\n");
   const a=document.createElement("a");
@@ -1467,11 +1471,13 @@ $("csvBtn").addEventListener("click", ()=>{
 });
 $("removeIdBtn").addEventListener("click", async ()=>{
   if(state.mode!=="teacher"||!fb.db) return;
-  const v=prompt(t("enterIdToRemove"));
-  const id=Number(v);
-  if(!(id>=1&&id<=40)) return;
+  const v=(prompt(t("enterIdToRemove"))||"").trim();
+  if(!v) return;
+  const entry=Object.entries(state.players).find(([id,p])=>
+    (p.nickname||"").toLowerCase()===v.toLowerCase() || Number(v)===Number(id));
+  if(!entry) return;
   const {ref,remove}=fb.fns;
-  try{ await remove(ref(fb.db,`rooms/${state.roomCode}/players/${id}`)); }
+  try{ await remove(ref(fb.db,`rooms/${state.roomCode}/players/${entry[0]}`)); }
   catch(e){ fbError(e,"raceMsg"); }
 });
 $("copyLinkBtn").addEventListener("click", async ()=>{
@@ -1483,44 +1489,80 @@ $("copyLinkBtn").addEventListener("click", async ()=>{
 /* ---- student ---- */
 $("joinBtn").addEventListener("click", async ()=>{
   const code=$("sCode").value.trim().toUpperCase();
-  const id=Number($("sId").value);
-  if(!/^[A-Z0-9]{6}$/.test(code)||!(id>=1&&id<=40)){
+  const nickname=$("sNickname").value.trim().replace(/\s+/g," ").slice(0,12);
+  if(!/^[A-Z0-9]{6}$/.test(code)||!nickname||/[<>&"']/.test(nickname)){
     msg("studentJoinMsg","⚠️ "+t("enterCodeId"),"warn"); return;
   }
   if(!firebaseReady()){ msg("studentJoinMsg","⚠️ "+t("noConfig"),"warn"); return; }
   msg("studentJoinMsg",t("connecting"),"ok");
   try{
     await initFirebase();
-    const {ref,get,runTransaction,onDisconnect,update}=fb.fns;
+    const {ref,get,runTransaction,onDisconnect,remove}=fb.fns;
     const roomSnap=await get(ref(fb.db,`rooms/${code}`));
     if(!roomSnap.exists()){
       msg("studentJoinMsg","⚠️ "+t("roomNotFound"),"err"); return;
     }
     const roomMax=clampPlayers(roomSnap.val().maxPlayers ?? 40);
-    if(id>roomMax){
-      msg("studentJoinMsg","⚠️ "+t("idOutOfRange").replace("{max}",roomMax),"err");
-      return;
+    /* Claim the lowest free slot in the teacher's pool. The student
+       only enters a nickname; the slot number stays internal. */
+    let claimedSlot=null, nicknameTaken=false;
+    for(let attempt=0;attempt<roomMax && claimedSlot==null;attempt++){
+      const playersSnap=await get(ref(fb.db,`rooms/${code}/players`));
+      const players=playersSnap.val()||{};
+      const entries=Object.entries(players)
+        .map(([id,p])=>({id:Number(id),...p}));
+      const mine=entries.find(p=>p.uid===fb.uid);
+      const sameName=entries.find(p=>
+        (p.nickname||"").toLowerCase()===nickname.toLowerCase());
+      if(sameName && sameName.uid!==fb.uid){ nicknameTaken=true; break; }
+      let slot;
+      if(mine) slot=mine.id;
+      else{
+        const used=new Set(entries.map(p=>p.id));
+        slot=Array.from({length:roomMax},(_,i)=>i+1)
+          .find(i=>!used.has(i));
+        if(slot==null) break; /* pool full */
+      }
+      const playerRef=ref(fb.db,`rooms/${code}/players/${slot}`);
+      const result=await runTransaction(playerRef, cur=>{
+        if(cur && cur.uid && cur.uid!==fb.uid) return; /* slot just taken */
+        return {
+          uid:fb.uid, nickname, online:true,
+          progress:cur?.progress||0, qIndex:cur?.qIndex||0,
+          correctChars:cur?.correctChars||0, mistakes:cur?.mistakes||0,
+          ...(cur?.finishMs!=null?{finishMs:cur.finishMs}:{}),
+          joinedAt:cur?.joinedAt||Math.round(serverNow()),
+          updatedAt:Math.round(serverNow())
+        };
+      });
+      if(result.committed) claimedSlot=slot;
+      /* otherwise someone took the slot first — retry with a fresh read */
     }
-    const playerRef=ref(fb.db,`rooms/${code}/players/${id}`);
-    const result=await runTransaction(playerRef, cur=>{
-      if(cur && cur.uid && cur.uid!==fb.uid) return; /* abort: ID taken */
-      return {
-        uid:fb.uid, online:true,
-        progress:cur?.progress||0, qIndex:cur?.qIndex||0,
-        correctChars:cur?.correctChars||0, mistakes:cur?.mistakes||0,
-        ...(cur?.finishMs!=null?{finishMs:cur.finishMs}:{}),
-        joinedAt:cur?.joinedAt||Math.round(serverNow()),
-        updatedAt:Math.round(serverNow())
-      };
-    });
-    if(!result.committed){
-      msg("studentJoinMsg","⚠️ "+t("idTaken"),"err"); return;
+    if(nicknameTaken){
+      msg("studentJoinMsg","⚠️ "+t("nicknameTaken"),"err"); return;
     }
+    if(claimedSlot==null){
+      msg("studentJoinMsg","⚠️ "+t("raceFull"),"err"); return;
+    }
+    /* Guard against two students claiming the same nickname at once:
+       the earlier join wins, the later one backs out. */
+    const afterSnap=await get(ref(fb.db,`rooms/${code}/players`));
+    const dupes=Object.entries(afterSnap.val()||{})
+      .map(([id,p])=>({id:Number(id),...p}))
+      .filter(p=>(p.nickname||"").toLowerCase()===nickname.toLowerCase())
+      .sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0));
+    if(dupes.length>1 && dupes[0].id!==claimedSlot){
+      await remove(ref(fb.db,`rooms/${code}/players/${claimedSlot}`))
+        .catch(()=>{});
+      msg("studentJoinMsg","⚠️ "+t("nicknameTaken"),"err"); return;
+    }
+    const playerRef=ref(fb.db,`rooms/${code}/players/${claimedSlot}`);
     onDisconnect(playerRef).update({online:false});
-    state.mode="student"; state.myId=id; state.roomCode=code;
+    state.mode="student"; state.myId=claimedSlot;
+    state.myNickname=nickname; state.roomCode=code;
     lastRaceKey="";
     localStorage.setItem("romajiRaceCode",code);
-    localStorage.setItem("romajiRaceId",String(id));
+    localStorage.setItem("romajiRaceNickname",nickname);
     msg("studentJoinMsg","","ok");
     listenRoom(); enterRaceView();
   }catch(e){ fbError(e,"studentJoinMsg"); }
@@ -1533,7 +1575,7 @@ $("leaveBtn").addEventListener("click", async ()=>{
     try{ await update(ref(fb.db,`rooms/${state.roomCode}/players/${state.myId}`),
       {online:false}); }catch(e){}
   }
-  state.mode=null; state.room=null; state.players={}; state.myId=null;
+  state.mode=null; state.room=null; state.players={}; state.myId=null; state.myNickname=null;
   show("viewHome");
 });
 
@@ -1542,10 +1584,10 @@ $("leaveBtn").addEventListener("click", async ()=>{
   const params=new URLSearchParams(location.search);
   const roomParam=(params.get("room")||"").toUpperCase();
   const savedCode=localStorage.getItem("romajiRaceCode");
-  const savedId=localStorage.getItem("romajiRaceId");
+  const savedNickname=localStorage.getItem("romajiRaceNickname");
   if(roomParam) $("sCode").value=roomParam;
   else if(savedCode) $("sCode").value=savedCode;
-  if(savedId) $("sId").value=savedId;
+  if(savedNickname) $("sNickname").value=savedNickname;
   $("tPlayers").value=String(savedPlayers());
   for(const id of ["tPlayers"])
     $(id).addEventListener("change",e=>{

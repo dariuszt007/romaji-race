@@ -5,7 +5,8 @@ Strona działa na GitHub Pages, a pozycje uczniów synchronizuje
 Firebase Realtime Database.
 
 - Nauczyciel tworzy wyścig i dostaje 6-znakowy kod.
-- Uczeń wpisuje kod i swoje ID (1–40).
+- Uczeń wpisuje kod i własny nickname (maks. 12 znaków);
+  miejsce z puli nauczyciela przydziela się automatycznie.
 - Wszyscy dostają te same pytania, startują po odliczaniu,
   a samochody przesuwają się na torach na żywo.
 - Na końcu jest podium, tabela wyników i pobieranie CSV.
@@ -22,10 +23,10 @@ Firebase Realtime Database.
 - Nauczyciel wybiera liczbę uczestników wyścigu: **2–40**
   (domyślnie 40). Wybór zapisuje się w przeglądarce nauczyciela
   i wraca przy kolejnej wizycie — tak samo liczba pytań
-  i kolejność (po kolei/losowo). ID uczniów muszą mieścić się w tej liczbie,
+  i kolejność (po kolei/losowo). Uczniowie zajmują miejsca z tej puli,
   a w poczekalni widać puste tory tych, którzy jeszcze nie dołączyli.
   Liczbę można zmienić w pokoju przed startem, ale nie poniżej
-  najwyższego dołączonego ID.
+  liczby dołączonych uczestników.
 - Kolejność pytań do wyboru przez nauczyciela: **po kolei**
   (w kolejności ustawionej w edytorze) albo **losowo**
   (ta sama losowa kolejność dla wszystkich uczniów w wyścigu;
@@ -88,9 +89,12 @@ do pliku i przetestuje połączenie.
    Pokazuje się kod wyścigu, np. `K7PX2A`.
    Przycisk „リンクを コピー" kopiuje link z kodem dla uczniów.
 2. Uczeń otwiera stronę (lub link) → **児童 / Uczeń** →
-   wpisuje kod i swoje ID 1–40 → **はいる**.
-   To samo ID na drugim urządzeniu zostanie odrzucone;
-   nauczyciel może zwolnić ID przyciskiem „IDを けす".
+   wpisuje kod i własny nickname → **はいる**.
+   Miejsce z puli przydziela się automatycznie; nauczyciel widzi
+   nickname przy każdym torze i puste miejsca tych, którzy jeszcze
+   nie dołączyli (licznik np. 7 / 20). Ten sam nickname na drugim
+   urządzeniu zostanie odrzucony; nauczyciel może usunąć uczestnika
+   przyciskiem „参加者を けす", podając jego nickname.
 3. Gdy wszyscy są w poczekalni, nauczyciel naciska
    **レース スタート！** — odliczanie 4 sekundy i wyścig rusza
    dla wszystkich jednocześnie, z tymi samymi pytaniami.
@@ -102,7 +106,7 @@ do pliku i przetestuje połączenie.
 5. Jeśli nauczyciel odświeży stronę, wróci do swojego pokoju
    automatycznie (ten sam komputer i przeglądarka).
 
-W bazie zapisywane są tylko numery ID, postęp, błędy i czasy —
+W bazie zapisywane są tylko nickname, postęp, błędy i czasy —
 żadnych nazwisk ani danych osobowych uczniów.
 
 ## Limity darmowego planu Firebase
@@ -119,5 +123,6 @@ bardzo małe, więc limity transferu też nie będą problemem.
   w Authentication (krok 5).
 - **PERMISSION_DENIED** — reguły z `database.rules.json`
   nie zostały opublikowane (krok 4).
-- **„To ID jest już zajęte"** — uczeń dołączył wcześniej z innego
-  urządzenia; nauczyciel zwalnia ID przyciskiem „IDを けす".
+- **„Ten nickname jest już zajęty"** — uczeń dołączył wcześniej
+  z innego urządzenia; nauczyciel usuwa uczestnika przyciskiem
+  „参加者を けす", podając jego nickname.
