@@ -23,6 +23,27 @@
         }
       }
     },
+    "sharedSets": {
+      ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'",
+      "$setId": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid))",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "questionsJson": {
+          ".validate": "newData.isString() && newData.val().length <= 12000"
+        },
+        "ownerUid": {
+          ".validate": "newData.isString()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "rooms": {
       "$code": {
         "$other": {

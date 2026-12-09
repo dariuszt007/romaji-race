@@ -259,6 +259,10 @@
     </div>
     <label class="f" data-i18n="setName">セットの なまえ</label>
     <input type="text" id="qSetName" maxlength="60">
+    <div class="btnrow">
+      <button class="ghostbtn" id="qShareToggleBtn" type="button"></button>
+      <span class="small" id="qShareInfo"></span>
+    </div>
     <div class="row">
       <div>
         <label class="f" data-i18n="kanaLabel">もんだい（かな）</label>
@@ -454,6 +458,12 @@ const I18N = {
     cancelEdit:"やめる", setInfo:"セット：{name}（{n}もん）",
     loginMicrosoft:"Microsoftで ログイン", logout:"ログアウト",
     loggedInAs:"ログイン中：{email}", notLoggedIn:"ログインすると もんだいセットが ほぞんされます",
+    shareSet:"🌐 きょうゆう ライブラリに する",
+    unshareSet:"🔒 わたしの ライブラリに もどす",
+    sharedInfo:"きょうゆう中：すべての 先生が つかえます",
+    privateInfo:"わたしだけの セット",
+    readOnlyInfo:"きょうゆうセット（へんしゅうは さくしゃだけ）",
+    loginToShare:"きょうゆうするには Microsoftで ログインしてください",
     editorHint:"もんだいは この ブラウザに ほぞんされます。さいだい 20もん。",
     defaultSetName:"わたしの もんだい", questionsUnit:"もん",
     emptySet:"もんだいが まだ ありません。「もんだいを つくる」から たしてください。",
@@ -512,6 +522,12 @@ const I18N = {
     loginMicrosoft:"Zaloguj kontem Microsoft", logout:"Wyloguj",
     loggedInAs:"Zalogowano: {email}",
     notLoggedIn:"Po zalogowaniu zestawy pytań zapisują się na Twoim koncie",
+    shareSet:"🌐 Udostępnij we wspólnej bibliotece",
+    unshareSet:"🔒 Przenieś do mojej biblioteki",
+    sharedInfo:"Wspólny zestaw: wszyscy nauczyciele mogą go używać",
+    privateInfo:"Zestaw tylko dla Ciebie",
+    readOnlyInfo:"Wspólny zestaw (edytuje tylko autor)",
+    loginToShare:"Zaloguj się kontem Microsoft, aby udostępnić zestaw",
     editorHint:"Pytania zapisują się w tej przeglądarce. Maksymalnie 20 pytań.",
     defaultSetName:"Moje pytania", questionsUnit:"pytań",
     emptySet:"Zestaw jest pusty. Dodaj pytania przyciskiem „Twórz pytania”.",
@@ -943,29 +959,45 @@ const MAX_CUSTOM_QUESTIONS = 20;
 let customSets = [];
 let activeSetIdx = 0;
 let editorReturnView = "viewHome";
+function newSetId(){
+  return "set"+Date.now().toString(36)+
+    Math.random().toString(36).slice(2,8);
+}
+function normalizeSet(x,extra){
+  return {
+    id:String(x.id||newSetId()),
+    name:String(x.name||t("defaultSetName")).slice(0,60),
+    shared:!!x.shared,
+    ownerUid:x.ownerUid||null,
+    readOnly:!!(extra&&extra.readOnly),
+    questions:(Array.isArray(x.questions)?x.questions:[])
+      .filter(q=>Array.isArray(q)&&q.length>=2)
+      .map(q=>[String(q[0]).slice(0,40),
+               String(q[1]).toLowerCase().slice(0,60)])
+      .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
+      .slice(0,MAX_CUSTOM_QUESTIONS)
+  };
+}
 function loadCustomSets(){
   try{
     const raw=JSON.parse(localStorage.getItem("romajiRaceCustomSets")||"[]");
     if(Array.isArray(raw))
-      customSets=raw.filter(s=>s&&Array.isArray(s.questions)).map(s=>({
-        name:String(s.name||t("defaultSetName")).slice(0,60),
-        questions:s.questions.filter(q=>Array.isArray(q)&&q.length>=2)
-          .map(q=>[String(q[0]).slice(0,40),String(q[1]).toLowerCase().slice(0,60)])
-          .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
-          .slice(0,MAX_CUSTOM_QUESTIONS)
-      }));
+      customSets=raw.filter(s=>s&&Array.isArray(s.questions))
+        .map(s=>normalizeSet(s));
   }catch(e){ customSets=[]; }
   if(!customSets.length)
-    customSets=[{name:t("defaultSetName")+" 1",questions:[]}];
+    customSets=[{id:newSetId(),name:t("defaultSetName")+" 1",questions:[]}];
   activeSetIdx=Math.min(
     Number(localStorage.getItem("romajiRaceActiveSet")||0),
     customSets.length-1);
   if(!(activeSetIdx>=0)) activeSetIdx=0;
 }
+function ownSets(){ return customSets.filter(x=>!x.readOnly); }
 function saveCustomSets(){
-  localStorage.setItem("romajiRaceCustomSets",JSON.stringify(customSets));
+  localStorage.setItem("romajiRaceCustomSets",JSON.stringify(ownSets()));
   localStorage.setItem("romajiRaceActiveSet",String(activeSetIdx));
   queueSetsSync();
+  queueSharedSync();
 }
 let setsSyncTimer=null;
 function queueSetsSync(){
@@ -975,10 +1007,26 @@ function queueSetsSync(){
     try{
       const {ref,set}=fb.fns;
       await set(ref(fb.db,`teachers/${fb.uid}/questionSets`),{
-        setsJson:JSON.stringify(customSets),
+        setsJson:JSON.stringify(ownSets()),
         activeSetIdx, updatedAt:Date.now()
       });
     }catch(e){ /* local copy stays; next change retries */ }
+  },800);
+}
+let sharedSyncTimer=null;
+function queueSharedSync(){
+  if(!fb.db||!fb.user||fb.user.isAnonymous) return;
+  clearTimeout(sharedSyncTimer);
+  sharedSyncTimer=setTimeout(async ()=>{
+    try{
+      const {ref,set}=fb.fns;
+      for(const x of ownSets().filter(y=>y.shared)){
+        await set(ref(fb.db,`sharedSets/${x.id}`),{
+          name:x.name, questionsJson:JSON.stringify(x.questions),
+          ownerUid:fb.uid, updatedAt:Date.now()
+        });
+      }
+    }catch(e){ /* next change retries */ }
   },800);
 }
 async function loadSetsFromFirebase(){
@@ -986,27 +1034,35 @@ async function loadSetsFromFirebase(){
   try{
     const {ref,get}=fb.fns;
     const snap=await get(ref(fb.db,`teachers/${fb.uid}/questionSets`));
+    let mine=ownSets();
     if(snap.exists()&&snap.val().setsJson){
       const raw=JSON.parse(snap.val().setsJson);
-      if(Array.isArray(raw)&&raw.length){
-        customSets=raw.filter(x=>x&&Array.isArray(x.questions)).map(x=>({
-          name:String(x.name||t("defaultSetName")).slice(0,60),
-          questions:x.questions.filter(q=>Array.isArray(q)&&q.length>=2)
-            .map(q=>[String(q[0]).slice(0,40),
-                     String(q[1]).toLowerCase().slice(0,60)])
-            .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
-            .slice(0,MAX_CUSTOM_QUESTIONS)
-        }));
-        activeSetIdx=Math.min(
-          Number(snap.val().activeSetIdx)||0,customSets.length-1);
-        localStorage.setItem("romajiRaceCustomSets",
-          JSON.stringify(customSets));
-        localStorage.setItem("romajiRaceActiveSet",String(activeSetIdx));
-        renderEditor(); updateCustomInfo();
-        return;
+      if(Array.isArray(raw)&&raw.length)
+        mine=raw.filter(x=>x&&Array.isArray(x.questions))
+          .map(x=>normalizeSet(x));
+    }
+    /* Shared library: sets other teachers published. Own shared
+       sets already sit in the private list, marked shared. */
+    const sharedSnap=await get(ref(fb.db,"sharedSets"));
+    const others=[];
+    if(sharedSnap.exists()){
+      for(const [id,v] of Object.entries(sharedSnap.val()||{})){
+        if(!v||v.ownerUid===fb.uid) continue;
+        let questions=[];
+        try{ questions=JSON.parse(v.questionsJson||"[]"); }catch(e){}
+        others.push(normalizeSet(
+          {id,name:v.name,questions,shared:true,ownerUid:v.ownerUid},
+          {readOnly:true}));
       }
     }
-    queueSetsSync(); /* first login: upload local sets */
+    customSets=[...mine,...others];
+    if(!customSets.length)
+      customSets=[{id:newSetId(),name:t("defaultSetName")+" 1",questions:[]}];
+    activeSetIdx=Math.min(activeSetIdx,customSets.length-1);
+    localStorage.setItem("romajiRaceCustomSets",JSON.stringify(ownSets()));
+    renderEditor(); updateCustomInfo();
+    if(!snap.exists()) queueSetsSync(); /* first login: upload local */
+    queueSharedSync();
   }catch(e){ /* keep local sets */ }
 }
 const activeSet = () => customSets[activeSetIdx];
@@ -1019,10 +1075,21 @@ function resetQuestionEdit(){
 function renderEditor(){
   const sel=$("qSetSelect");
   sel.innerHTML=customSets.map((s,i)=>
-    `<option value="${i}">${esc(s.name)} (${s.questions.length})</option>`).join("");
+    `<option value="${i}">${s.shared?"🌐":"🔒"} ${esc(s.name)} (${s.questions.length})</option>`).join("");
   sel.value=String(activeSetIdx);
   if(document.activeElement!==$("qSetName"))
     $("qSetName").value=activeSet().name;
+  const ro=!!activeSet().readOnly;
+  $("qSetName").disabled=ro;
+  $("qKanaInput").disabled=ro;
+  $("qRomajiInput").disabled=ro;
+  $("qAddBtn").disabled=ro;
+  $("qDeleteSetBtn").disabled=ro;
+  const shareBtn=$("qShareToggleBtn");
+  shareBtn.classList.toggle("hidden",ro);
+  shareBtn.textContent=activeSet().shared?t("unshareSet"):t("shareSet");
+  $("qShareInfo").textContent=ro?t("readOnlyInfo")
+    : activeSet().shared?t("sharedInfo"):t("privateInfo");
   $("qCountChip").innerHTML=
     `<b>${activeSet().questions.length}</b> / ${MAX_CUSTOM_QUESTIONS} ${t("questionsUnit")}`;
   $("qList").innerHTML=activeSet().questions.map((q,i)=>`
@@ -1031,11 +1098,12 @@ function renderEditor(){
       <span class="qk">${esc(q[0])}</span>
       <span class="qr">${esc(q[1])}</span>
       <span class="spacer"></span>
+      ${activeSet().readOnly?"":`
       <button class="iconbtn" data-qmove="${i}|-1" type="button" ${i===0?"disabled":""}>↑</button>
       <button class="iconbtn" data-qmove="${i}|1" type="button"
         ${i===activeSet().questions.length-1?"disabled":""}>↓</button>
       <button class="iconbtn" data-qedit="${i}" type="button">✏️</button>
-      <button class="iconbtn" data-qdel="${i}" type="button">✕</button>
+      <button class="iconbtn" data-qdel="${i}" type="button">✕</button>`}
     </div>`).join("");
   document.querySelectorAll("[data-qedit]").forEach(b=>
     b.addEventListener("click",()=>{
@@ -1113,21 +1181,50 @@ $("qSetName").addEventListener("input",e=>{
   const sel=$("qSetSelect");
   if(sel.options[activeSetIdx])
     sel.options[activeSetIdx].textContent=
-      `${activeSet().name} (${activeSet().questions.length})`;
+      `${activeSet().shared?"🌐":"🔒"} ${activeSet().name} (${activeSet().questions.length})`;
 });
 $("qNewSetBtn").addEventListener("click",()=>{
-  customSets.push({name:`${t("defaultSetName")} ${customSets.length+1}`,questions:[]});
+  customSets.push({id:newSetId(),
+    name:`${t("defaultSetName")} ${ownSets().length+1}`,questions:[]});
   activeSetIdx=customSets.length-1;
   saveCustomSets(); renderEditor();
   $("qSetName").focus(); $("qSetName").select();
 });
-$("qDeleteSetBtn").addEventListener("click",()=>{
+$("qDeleteSetBtn").addEventListener("click",async ()=>{
+  if(activeSet().readOnly) return;
   if(!confirm(t("confirmDeleteSet"))) return;
-  customSets.splice(activeSetIdx,1);
+  const removed=customSets.splice(activeSetIdx,1)[0];
+  if(removed&&removed.shared&&fb.db&&fb.user&&!fb.user.isAnonymous){
+    try{ const {ref,remove}=fb.fns;
+      await remove(ref(fb.db,`sharedSets/${removed.id}`)); }catch(e){}
+  }
   if(!customSets.length)
-    customSets=[{name:t("defaultSetName")+" 1",questions:[]}];
+    customSets=[{id:newSetId(),name:t("defaultSetName")+" 1",questions:[]}];
   activeSetIdx=Math.min(activeSetIdx,customSets.length-1);
   saveCustomSets(); renderEditor();
+});
+$("qShareToggleBtn").addEventListener("click",async ()=>{
+  const set=activeSet();
+  if(set.readOnly) return;
+  if(!firebaseReady()||!fb.user||fb.user.isAnonymous){
+    msg("qEditorMsg","⚠️ "+t("loginToShare"),"warn"); return;
+  }
+  try{
+    await initFirebase();
+    const {ref,set:fbSet,remove}=fb.fns;
+    if(set.shared){
+      await remove(ref(fb.db,`sharedSets/${set.id}`));
+      set.shared=false;
+    }else{
+      set.shared=true; set.ownerUid=fb.uid;
+      await fbSet(ref(fb.db,`sharedSets/${set.id}`),{
+        name:set.name, questionsJson:JSON.stringify(set.questions),
+        ownerUid:fb.uid, updatedAt:Date.now()
+      });
+    }
+    saveCustomSets(); renderEditor();
+    msg("qEditorMsg","","ok");
+  }catch(e){ fbError(e,"qEditorMsg"); }
 });
 function addCustomQuestion(){
   const kana=$("qKanaInput").value.trim();
@@ -1209,8 +1306,8 @@ function importQuestionRows(rows,name){
     .filter(q=>/^[a-z][a-z-]*$/.test(q[1]))
     .slice(0,MAX_CUSTOM_QUESTIONS);
   if(!questions.length) throw new Error("no questions");
-  customSets.push({name:String(name||t("defaultSetName")).slice(0,60),
-    questions});
+  customSets.push({id:newSetId(),
+    name:String(name||t("defaultSetName")).slice(0,60),questions});
   activeSetIdx=customSets.length-1;
   saveCustomSets(); renderEditor();
   msg("qEditorMsg","✅ "+t("importOk")+" ("+questions.length+")","ok");

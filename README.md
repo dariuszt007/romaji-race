@@ -72,6 +72,13 @@ Firebase Realtime Database.
      `dariuszt007.github.io`.
    Aplikacja nie wysyła żadnego kodu potwierdzającego — nauczyciel
    loguje się na stronie Microsoft hasłem szkolnego konta.
+   Każdy zestaw pytań jest prywatny (🔒, widzi go tylko autor)
+   albo wspólny (🌐) — przełącznik w edytorze pytań
+   („Udostępnij we wspólnej bibliotece" / „Przenieś do mojej
+   biblioteki") przenosi zestaw między bibliotekami bez
+   przepisywania pytań. Wspólne zestawy zapisują się w Firebase
+   (`sharedSets`) i po zalogowaniu widzą je wszyscy nauczyciele;
+   używać ich może każdy nauczyciel, edytować tylko autor.
    (Jeśli szkoła wymusza weryfikację dwuetapową MFA, Microsoft może
    o nią poprosić — to ustawienie szkoły, nie aplikacji.)
 6. Koło zębate (Project settings) → **Your apps** → ikona `</>` (Web)
