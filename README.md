@@ -16,8 +16,12 @@ Firebase Realtime Database.
   zapis w przeglądarce, eksport/import do pliku JSON).
   Pytania nauczyciela trafiają do pokoju wyścigu, więc uczniowie
   dostają dokładnie ten zestaw.
+- Język strony wybiera się automatycznie z ustawień przeglądarki:
+  polska przeglądarka → interfejs polski, japońska → japoński,
+  inna → japoński. Przycisk w rogu zmienia język tylko na tę wizytę.
 - Nauczyciel wybiera liczbę uczestników wyścigu: **2–40**
-  (domyślnie 40). ID uczniów muszą mieścić się w tej liczbie,
+  (domyślnie 40). Wybór zapisuje się w przeglądarce nauczyciela
+  i wraca przy kolejnej wizycie. ID uczniów muszą mieścić się w tej liczbie,
   a w poczekalni widać puste tory tych, którzy jeszcze nie dołączyli.
   Liczbę można zmienić w pokoju przed startem, ale nie poniżej
   najwyższego dołączonego ID.

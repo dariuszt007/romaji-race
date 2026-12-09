@@ -566,7 +566,20 @@ const I18N = {
     confirmDeleteSet:"Usunąć ten zestaw?"
   }
 };
-let lang = (navigator.language || "ja").toLowerCase().startsWith("pl") ? "pl" : "ja";
+/* Language follows the browser automatically: first supported
+   language from the browser's preferred list wins (Polish -> PL,
+   Japanese -> JA); anything else defaults to Japanese for students.
+   The manual toggle changes it only for the current visit. */
+function detectLang(){
+  const prefs=[...(navigator.languages||[]), navigator.language||""];
+  for(const p of prefs){
+    const code=String(p).toLowerCase();
+    if(code.startsWith("pl")) return "pl";
+    if(code.startsWith("ja")) return "ja";
+  }
+  return "ja";
+}
+let lang = detectLang();
 const t = k => (I18N[lang] && I18N[lang][k]) || I18N.ja[k] || k;
 function applyLang(){
   document.documentElement.lang = lang;
@@ -732,6 +745,18 @@ const CARS = ["🏎️","🚗","🚙","🚕","🚌","🚓","🚑","🚒","🛻",
 const carFor = id => CARS[(id-1)%CARS.length];
 const clampPlayers = v => Math.min(40,Math.max(2,Math.round(Number(v)||40)));
 const maxPlayers = () => clampPlayers(state.room?.maxPlayers ?? 40);
+/* The teacher's participant-count choice is remembered in this
+   browser and restored on the next visit. */
+function savedPlayers(){
+  return clampPlayers(localStorage.getItem("romajiRacePlayers") ?? 40);
+}
+function rememberPlayers(v){
+  const n=clampPlayers(v);
+  localStorage.setItem("romajiRacePlayers",String(n));
+  for(const id of ["tPlayers","dPlayers"])
+    if(document.activeElement!==$(id)) $(id).value=String(n);
+  return n;
+}
 const firebaseReady = () => !!(firebaseConfig.apiKey && firebaseConfig.databaseURL && firebaseConfig.projectId);
 const serverNow = () => Date.now() + state.serverOffset;
 
@@ -1274,7 +1299,7 @@ $("demoStartBtn").addEventListener("click", ()=>{
   }
   const count=source==="custom"
     ? activeSet().questions.length : Number($("dCount").value);
-  const players=clampPlayers($("dPlayers").value);
+  const players=rememberPlayers($("dPlayers").value);
   $("dPlayers").value=String(players);
   if(myId>players){
     msg("demoSetupMsg","⚠️ "+t("idTooBig"),"warn");
@@ -1430,7 +1455,7 @@ $("createRoomBtn").addEventListener("click", async ()=>{
     state.room={status:"lobby",level:Number($("tLevel").value),
       count:source==="custom"?activeSet().questions.length:Number($("tCount").value),
       source,order:$("tOrder").value,
-      maxPlayers:clampPlayers($("tPlayers").value),
+      maxPlayers:rememberPlayers($("tPlayers").value),
       questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
       seed:Math.floor(Math.random()*1e9),
       startAt:0,hostUid:fb.uid,createdAt:Math.round(serverNow())};
@@ -1506,6 +1531,7 @@ $("rPlayers").addEventListener("change", async e=>{
   const {ref,update}=fb.fns;
   try{
     await update(ref(fb.db,`rooms/${state.roomCode}`),{maxPlayers:players});
+    rememberPlayers(players);
     msg("raceMsg","","ok");
   }catch(err){ fbError(err,"raceMsg"); }
 });
@@ -1638,6 +1664,12 @@ $("leaveBtn").addEventListener("click", async ()=>{
   if(roomParam) $("sCode").value=roomParam;
   else if(savedCode) $("sCode").value=savedCode;
   if(savedId) $("sId").value=savedId;
+  $("tPlayers").value=String(savedPlayers());
+  $("dPlayers").value=String(savedPlayers());
+  for(const id of ["tPlayers","dPlayers"])
+    $(id).addEventListener("change",e=>{
+      e.target.value=String(rememberPlayers(e.target.value));
+    });
   applyLang();
   if(roomParam) show("viewStudentJoin");
 })();
