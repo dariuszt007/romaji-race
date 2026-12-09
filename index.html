@@ -173,6 +173,7 @@
           data-i18n="editQuestions">✏️ もんだいを つくる</button>
       </div>
     </div>
+    <p class="small" id="tCustomInfo"></p>
     <div class="row">
       <div>
         <label class="f" data-i18n="level">レベル</label>
@@ -264,6 +265,7 @@
     </div>
     <div class="btnrow">
       <button class="bigbtn blue" id="qAddBtn" type="button" data-i18n="addQuestion">＋ もんだいを たす</button>
+      <button class="ghostbtn hidden" id="qCancelEditBtn" type="button" data-i18n="cancelEdit">やめる</button>
       <span class="chip" id="qCountChip"></span>
     </div>
     <div id="qEditorMsg"></div>
@@ -446,7 +448,8 @@ const I18N = {
     addQuestion:"＋ もんだいを たす", exportSet:"ファイルに ほぞん",
     importSet:"ファイルから よむ", done:"できた",
     sampleExcel:"⬇ Excel サンプル", importExcel:"⬆ Excel・CSVから よむ",
-    sampleCsv:"⬇ CSV サンプル",
+    sampleCsv:"⬇ CSV サンプル", saveChange:"💾 へんこうを ほぞん",
+    cancelEdit:"やめる", setInfo:"セット：{name}（{n}もん）",
     editorHint:"もんだいは この ブラウザに ほぞんされます。さいだい 20もん。",
     defaultSetName:"わたしの もんだい", questionsUnit:"もん",
     emptySet:"もんだいが まだ ありません。「もんだいを つくる」から たしてください。",
@@ -502,7 +505,8 @@ const I18N = {
     addQuestion:"＋ Dodaj pytanie", exportSet:"Zapisz do pliku",
     importSet:"Wczytaj z pliku", done:"Gotowe",
     sampleExcel:"⬇ Przykładowy Excel", importExcel:"⬆ Wczytaj z Excela / CSV",
-    sampleCsv:"⬇ Przykładowy CSV",
+    sampleCsv:"⬇ Przykładowy CSV", saveChange:"💾 Zapisz zmianę",
+    cancelEdit:"Anuluj", setInfo:"Zestaw: {name} ({n} pytań)",
     editorHint:"Pytania zapisują się w tej przeglądarce. Maksymalnie 20 pytań.",
     defaultSetName:"Moje pytania", questionsUnit:"pytań",
     emptySet:"Zestaw jest pusty. Dodaj pytania przyciskiem „Twórz pytania”.",
@@ -534,6 +538,9 @@ function applyLang(){
     el.textContent = t(el.dataset.i18n);
   });
   document.getElementById("langBtn").textContent = lang === "ja" ? "Polski" : "日本語";
+  if (typeof editingQuestionIdx !== "undefined" && editingQuestionIdx != null)
+    document.getElementById("qAddBtn").textContent = t("saveChange");
+  if (typeof updateCustomInfo === "function") updateCustomInfo();
   const nc = document.getElementById("configNotice");
   if (!firebaseReady()) { nc.textContent = "⚠️ " + t("noConfig"); nc.classList.remove("hidden"); }
   else nc.classList.add("hidden");
@@ -954,6 +961,12 @@ function saveCustomSets(){
   localStorage.setItem("romajiRaceActiveSet",String(activeSetIdx));
 }
 const activeSet = () => customSets[activeSetIdx];
+let editingQuestionIdx=null;
+function resetQuestionEdit(){
+  editingQuestionIdx=null;
+  $("qAddBtn").textContent=t("addQuestion");
+  $("qCancelEditBtn").classList.add("hidden");
+}
 function renderEditor(){
   const sel=$("qSetSelect");
   sel.innerHTML=customSets.map((s,i)=>
@@ -972,11 +985,27 @@ function renderEditor(){
       <button class="iconbtn" data-qmove="${i}|-1" type="button" ${i===0?"disabled":""}>↑</button>
       <button class="iconbtn" data-qmove="${i}|1" type="button"
         ${i===activeSet().questions.length-1?"disabled":""}>↓</button>
+      <button class="iconbtn" data-qedit="${i}" type="button">✏️</button>
       <button class="iconbtn" data-qdel="${i}" type="button">✕</button>
     </div>`).join("");
+  document.querySelectorAll("[data-qedit]").forEach(b=>
+    b.addEventListener("click",()=>{
+      const i=Number(b.dataset.qedit);
+      const q=activeSet().questions[i];
+      if(!q) return;
+      editingQuestionIdx=i;
+      $("qKanaInput").value=q[0];
+      $("qRomajiInput").value=q[1];
+      $("qAddBtn").textContent=t("saveChange");
+      $("qCancelEditBtn").classList.remove("hidden");
+      msg("qEditorMsg","","ok");
+      $("qKanaInput").focus();
+      $("qKanaInput").scrollIntoView({block:"center"});
+    }));
   document.querySelectorAll("[data-qdel]").forEach(b=>
     b.addEventListener("click",()=>{
       activeSet().questions.splice(Number(b.dataset.qdel),1);
+      resetQuestionEdit();
       saveCustomSets(); renderEditor();
     }));
   document.querySelectorAll("[data-qmove]").forEach(b=>
@@ -990,14 +1019,37 @@ function renderEditor(){
 }
 function openEditor(returnView){
   editorReturnView=returnView;
+  resetQuestionEdit();
   msg("qEditorMsg","","ok");
   renderEditor();
   show("viewQuestionEditor");
 }
 $("editQuestionsSetupBtn").addEventListener("click",()=>openEditor("viewTeacherSetup"));
 $("editQuestionsRoomBtn").addEventListener("click",()=>openEditor("viewRace"));
+function updateCustomInfo(){
+  const el=$("tCustomInfo");
+  if(!el) return;
+  el.textContent=$("tSource").value==="custom"
+    ? t("setInfo").replace("{name}",activeSet().name)
+        .replace("{n}",activeSet().questions.length)
+    : "";
+}
 $("qEditorBackBtn").addEventListener("click",async ()=>{
   saveCustomSets();
+  /* Coming back from the editor means the teacher wants these
+     questions in the race — select them automatically. */
+  if(activeSet().questions.length){
+    if(editorReturnView==="viewTeacherSetup"&&$("tSource").value!=="custom"){
+      $("tSource").value="custom";
+      $("tSource").dispatchEvent(new Event("change",{bubbles:true}));
+    }
+    if(editorReturnView==="viewRace"&&state.mode==="teacher"&&
+       state.room&&state.room.source!=="custom"){
+      $("rSource").value="custom";
+      $("rSource").dispatchEvent(new Event("change",{bubbles:true}));
+    }
+  }
+  updateCustomInfo();
   show(editorReturnView);
   renderAll();
   await syncCustomToRoom();
@@ -1034,16 +1086,27 @@ function addCustomQuestion(){
   if(!kana||!/^[a-z][a-z-]*$/.test(romaji)){
     msg("qEditorMsg","⚠️ "+t("badQuestion"),"warn"); return;
   }
-  if(activeSet().questions.length>=MAX_CUSTOM_QUESTIONS){
-    msg("qEditorMsg","⚠️ "+t("setFull"),"warn"); return;
+  if(editingQuestionIdx!=null&&activeSet().questions[editingQuestionIdx]){
+    activeSet().questions[editingQuestionIdx]=
+      [kana.slice(0,40),romaji.slice(0,60)];
+    resetQuestionEdit();
+  }else{
+    if(activeSet().questions.length>=MAX_CUSTOM_QUESTIONS){
+      msg("qEditorMsg","⚠️ "+t("setFull"),"warn"); return;
+    }
+    activeSet().questions.push([kana.slice(0,40),romaji.slice(0,60)]);
   }
-  activeSet().questions.push([kana.slice(0,40),romaji.slice(0,60)]);
   $("qKanaInput").value=""; $("qRomajiInput").value="";
   msg("qEditorMsg","","ok");
   saveCustomSets(); renderEditor();
   $("qKanaInput").focus();
 }
 $("qAddBtn").addEventListener("click",addCustomQuestion);
+$("qCancelEditBtn").addEventListener("click",()=>{
+  resetQuestionEdit();
+  $("qKanaInput").value=""; $("qRomajiInput").value="";
+  msg("qEditorMsg","","ok");
+});
 for(const id of ["qKanaInput","qRomajiInput"])
   $(id).addEventListener("keydown",e=>{
     if(e.key==="Enter"){ e.preventDefault(); addCustomQuestion(); }
@@ -1338,7 +1401,7 @@ for(const [srcId,levelId,countId,orderId] of
     $(levelId).disabled=custom; $(countId).disabled=custom;
   };
   $(srcId).addEventListener("change",()=>{
-    sync();
+    sync(); updateCustomInfo();
     /* default order per source, unless the teacher saved a preference */
     if(!savedOrder())
       $(orderId).value=$(srcId).value==="custom"?"sequential":"random";
