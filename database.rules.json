@@ -19,6 +19,9 @@
         "level": {
           ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3"
         },
+        "maxPlayers": {
+          ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 40"
+        },
         "players": {
           "$id": {
             "$other": {

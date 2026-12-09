@@ -203,6 +203,10 @@
           <option value="random" selected data-i18n="orderRandom">ランダム</option>
         </select>
       </div>
+      <div>
+        <label class="f" data-i18n="playersLabel">参加人数（2〜40）</label>
+        <input type="number" id="tPlayers" min="2" max="40" value="40" inputmode="numeric">
+      </div>
     </div>
     <div class="btnrow">
       <button class="bigbtn" id="createRoomBtn" type="button" data-i18n="createRoom">レースを つくる</button>
@@ -278,7 +282,12 @@
           <option value="random" selected data-i18n="orderRandom">ランダム</option>
         </select>
       </div>
+      <div>
+        <label class="f" data-i18n="playersLabel">参加人数（2〜40）</label>
+        <input type="number" id="dPlayers" min="2" max="40" value="40" inputmode="numeric">
+      </div>
     </div>
+    <div id="demoSetupMsg"></div>
     <div class="btnrow">
       <button class="bigbtn green" id="demoStartBtn" type="button" data-i18n="start">スタート</button>
       <button class="ghostbtn" data-back type="button" data-i18n="back">もどる</button>
@@ -367,6 +376,10 @@
             <option value="sequential" data-i18n="orderSequential">じゅんばんどおり</option>
             <option value="random" data-i18n="orderRandom">ランダム</option>
           </select>
+        </div>
+        <div>
+          <label class="f" data-i18n="playersLabel">参加人数（2〜40）</label>
+          <input type="number" id="rPlayers" min="2" max="40" value="40" inputmode="numeric">
         </div>
         <div>
           <label class="f">&nbsp;</label>
@@ -466,7 +479,7 @@ const I18N = {
     roomNotFound:"その コードの レースは ありません。",
     enterCodeId:"コードと ID（1〜40）を いれてください。",
     connecting:"つないでいます…", copied:"コピーしました！",
-    you:"あなた", demoNote:"れんしゅう（コンピュータ 39人）",
+    you:"あなた", demoNote:"れんしゅう",
     allFinished:"みんな ゴールしました！", raceEnded:"レースが おわりました",
     levelLabel:"レベル", countLabel:"もんだい", statusLobby:"まちあわせ中",
     statusRacing:"レース中", statusFinished:"おわり",
@@ -477,7 +490,11 @@ const I18N = {
     removedByTeacher:"先生が IDを けしました。もういちど はいってください。",
     qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた レベル",
     orderLabel:"じゅんばん", orderSequential:"じゅんばんどおり",
-    orderRandom:"ランダム",
+    orderRandom:"ランダム", playersLabel:"参加人数（2〜40）",
+    waitingPlayer:"まっています",
+    idOutOfRange:"IDは 1〜{max} です。",
+    cannotReduce:"はいっている IDより すくなくは できません。さきに IDを けしてください。",
+    idTooBig:"IDは 参加人数いかに してください。",
     sourceCustom:"わたしの もんだい", editQuestions:"✏️ もんだいを つくる",
     editorTitle:"✏️ わたしの もんだい", setName:"セットの なまえ",
     newSet:"＋ あたらしい セット", deleteSet:"セットを けす",
@@ -517,7 +534,7 @@ const I18N = {
     roomNotFound:"Nie ma wyścigu o tym kodzie.",
     enterCodeId:"Wpisz kod i ID (1–40).",
     connecting:"Łączenie…", copied:"Skopiowano!",
-    you:"Ty", demoNote:"Trening (39 komputerów)",
+    you:"Ty", demoNote:"Trening",
     allFinished:"Wszyscy na mecie!", raceEnded:"Wyścig zakończony",
     levelLabel:"Poziom", countLabel:"Pytań", statusLobby:"Poczekalnia",
     statusRacing:"Wyścig trwa", statusFinished:"Koniec",
@@ -528,7 +545,11 @@ const I18N = {
     removedByTeacher:"Nauczyciel usunął Twoje ID. Dołącz jeszcze raz.",
     qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe poziomy",
     orderLabel:"Kolejność", orderSequential:"Po kolei",
-    orderRandom:"Losowo",
+    orderRandom:"Losowo", playersLabel:"Liczba uczestników (2–40)",
+    waitingPlayer:"czeka",
+    idOutOfRange:"ID musi być od 1 do {max}.",
+    cannotReduce:"Nie można ustawić mniej niż najwyższe dołączone ID. Najpierw usuń to ID.",
+    idTooBig:"ID nie może być większe od liczby uczestników.",
     sourceCustom:"Moje pytania", editQuestions:"✏️ Twórz pytania",
     editorTitle:"✏️ Moje pytania", setName:"Nazwa zestawu",
     newSet:"＋ Nowy zestaw", deleteSet:"Usuń zestaw",
@@ -709,6 +730,8 @@ const state = {
 };
 const CARS = ["🏎️","🚗","🚙","🚕","🚌","🚓","🚑","🚒","🛻","🚚"];
 const carFor = id => CARS[(id-1)%CARS.length];
+const clampPlayers = v => Math.min(40,Math.max(2,Math.round(Number(v)||40)));
+const maxPlayers = () => clampPlayers(state.room?.maxPlayers ?? 40);
 const firebaseReady = () => !!(firebaseConfig.apiKey && firebaseConfig.databaseURL && firebaseConfig.projectId);
 const serverNow = () => Date.now() + state.serverOffset;
 
@@ -762,7 +785,7 @@ function renderRoomHead(){
   const statusText = r.status==="racing"||r.status==="countdown" ? t("statusRacing")
     : r.status==="finished" ? t("statusFinished") : t("statusLobby");
   $("roomStats").innerHTML =
-    `<span class="chip">${t("joined")}: <b>${n} / 40</b></span>`+
+    `<span class="chip">${t("joined")}: <b>${n} / ${maxPlayers()}</b></span>`+
     `<span class="chip">${t("levelLabel")}: <b>${r.level||"-"}</b></span>`+
     `<span class="chip">${t("countLabel")}: <b>${r.count||"-"}</b></span>`+
     `<span class="chip"><b>${isDemo?t("demoNote"):statusText}</b></span>`+
@@ -777,10 +800,13 @@ function renderRoomHead(){
        [5,10,15,20].includes(r.count)) $("rCount").value=String(r.count);
     if(document.activeElement!==$("rOrder"))
       $("rOrder").value=r.order==="sequential"?"sequential":"random";
+    if(document.activeElement!==$("rPlayers"))
+      $("rPlayers").value=String(maxPlayers());
     const lock = r.status==="racing"||r.status==="countdown";
     const custom = r.source==="custom";
     $("rSource").disabled=lock;
     $("rOrder").disabled=lock;
+    $("rPlayers").disabled=lock;
     $("rLevel").disabled=lock||custom;
     $("rCount").disabled=lock||custom;
     $("editQuestionsRoomBtn").disabled=lock;
@@ -801,11 +827,20 @@ function renderRoomHead(){
 function renderTracks(){
   const ranked = rankedPlayers();
   const pos = {}; ranked.forEach((p,i)=>pos[p.id]=i+1);
-  const ids = Object.keys(state.players).map(Number).sort((a,b)=>a-b);
+  const max = maxPlayers();
+  const ids = Array.from({length:max},(_,i)=>i+1);
   const box = $("tracks");
   box.classList.toggle("two", state.mode==="teacher" || ids.length>12);
   box.innerHTML = ids.map(id=>{
     const p=state.players[id];
+    if(!p){
+      return `<div class="lane offline">
+        <div class="who">ID ${id}
+          <span class="pos">${t("waitingPlayer")}</span></div>
+        <div class="road"><span class="finishflag">🏁</span></div>
+        <div class="pct">—</div>
+      </div>`;
+    }
     const pct=Math.round((p.progress||0)*100);
     const left=3+(p.progress||0)*94;
     return `<div class="lane ${id===state.myId?"me":""} ${p.finishMs!=null?"finished":""} ${p.online===false?"offline":""}">
@@ -1239,15 +1274,23 @@ $("demoStartBtn").addEventListener("click", ()=>{
   }
   const count=source==="custom"
     ? activeSet().questions.length : Number($("dCount").value);
+  const players=clampPlayers($("dPlayers").value);
+  $("dPlayers").value=String(players);
+  if(myId>players){
+    msg("demoSetupMsg","⚠️ "+t("idTooBig"),"warn");
+    return;
+  }
+  msg("demoSetupMsg","","ok");
   state.mode="demo"; state.myId=myId; state.roomCode=null;
   state.room={status:"countdown",level,count,source,order:$("dOrder").value,
+    maxPlayers:players,
     questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
     seed:Math.floor(Math.random()*1e9),startAt:Date.now()+3000};
   setupRaceLocal(0);
   state.players={};
   const baseSpeed={1:[0.8,2.0],2:[0.9,2.4],3:[1.0,2.8]}[level];
   state.demoBots={};
-  for(let id=1;id<=40;id++){
+  for(let id=1;id<=players;id++){
     state.players[id]={progress:0,qIndex:0,correctChars:0,mistakes:0,finishMs:null,online:true};
     if(id!==myId){
       state.demoBots[id]={
@@ -1387,6 +1430,7 @@ $("createRoomBtn").addEventListener("click", async ()=>{
     state.room={status:"lobby",level:Number($("tLevel").value),
       count:source==="custom"?activeSet().questions.length:Number($("tCount").value),
       source,order:$("tOrder").value,
+      maxPlayers:clampPlayers($("tPlayers").value),
       questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
       seed:Math.floor(Math.random()*1e9),
       startAt:0,hostUid:fb.uid,createdAt:Math.round(serverNow())};
@@ -1448,6 +1492,22 @@ $("endRaceBtn").addEventListener("click", async ()=>{
   const {ref,update}=fb.fns;
   try{ await update(ref(fb.db,`rooms/${state.roomCode}`),{status:"finished"}); }
   catch(e){ fbError(e,"raceMsg"); }
+});
+$("rPlayers").addEventListener("change", async e=>{
+  if(state.mode!=="teacher"||!fb.db) return;
+  const players=clampPlayers(e.target.value);
+  e.target.value=String(players);
+  const highestJoined=Math.max(0,...Object.keys(state.players).map(Number));
+  if(players<highestJoined){
+    e.target.value=String(maxPlayers());
+    msg("raceMsg","⚠️ "+t("cannotReduce"),"warn");
+    return;
+  }
+  const {ref,update}=fb.fns;
+  try{
+    await update(ref(fb.db,`rooms/${state.roomCode}`),{maxPlayers:players});
+    msg("raceMsg","","ok");
+  }catch(err){ fbError(err,"raceMsg"); }
 });
 $("rOrder").addEventListener("change", async e=>{
   if(state.mode!=="teacher"||!fb.db) return;
@@ -1527,6 +1587,11 @@ $("joinBtn").addEventListener("click", async ()=>{
     const roomSnap=await get(ref(fb.db,`rooms/${code}`));
     if(!roomSnap.exists()){
       msg("studentJoinMsg","⚠️ "+t("roomNotFound"),"err"); return;
+    }
+    const roomMax=clampPlayers(roomSnap.val().maxPlayers ?? 40);
+    if(id>roomMax){
+      msg("studentJoinMsg","⚠️ "+t("idOutOfRange").replace("{max}",roomMax),"err");
+      return;
     }
     const playerRef=ref(fb.db,`rooms/${code}/players/${id}`);
     const result=await runTransaction(playerRef, cur=>{

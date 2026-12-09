@@ -16,6 +16,11 @@ Firebase Realtime Database.
   zapis w przeglądarce, eksport/import do pliku JSON).
   Pytania nauczyciela trafiają do pokoju wyścigu, więc uczniowie
   dostają dokładnie ten zestaw.
+- Nauczyciel wybiera liczbę uczestników wyścigu: **2–40**
+  (domyślnie 40). ID uczniów muszą mieścić się w tej liczbie,
+  a w poczekalni widać puste tory tych, którzy jeszcze nie dołączyli.
+  Liczbę można zmienić w pokoju przed startem, ale nie poniżej
+  najwyższego dołączonego ID.
 - Kolejność pytań do wyboru przez nauczyciela: **po kolei**
   (w kolejności ustawionej w edytorze) albo **losowo**
   (ta sama losowa kolejność dla wszystkich uczniów w wyścigu;
