@@ -21,7 +21,8 @@ Firebase Realtime Database.
   inna → japoński. Przycisk w rogu zmienia język tylko na tę wizytę.
 - Nauczyciel wybiera liczbę uczestników wyścigu: **2–40**
   (domyślnie 40). Wybór zapisuje się w przeglądarce nauczyciela
-  i wraca przy kolejnej wizycie. ID uczniów muszą mieścić się w tej liczbie,
+  i wraca przy kolejnej wizycie — tak samo liczba pytań
+  i kolejność (po kolei/losowo). ID uczniów muszą mieścić się w tej liczbie,
   a w poczekalni widać puste tory tych, którzy jeszcze nie dołączyli.
   Liczbę można zmienić w pokoju przed startem, ale nie poniżej
   najwyższego dołączonego ID.

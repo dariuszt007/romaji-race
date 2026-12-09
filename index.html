@@ -757,6 +757,30 @@ function rememberPlayers(v){
     if(document.activeElement!==$(id)) $(id).value=String(n);
   return n;
 }
+/* Question count and order are remembered the same way. */
+const COUNT_CHOICES=[5,10,15,20];
+function savedCount(){
+  const n=Number(localStorage.getItem("romajiRaceCount"));
+  return COUNT_CHOICES.includes(n)?n:10;
+}
+function rememberCount(v){
+  const n=COUNT_CHOICES.includes(Number(v))?Number(v):10;
+  localStorage.setItem("romajiRaceCount",String(n));
+  for(const id of ["tCount","dCount"])
+    if(document.activeElement!==$(id)) $(id).value=String(n);
+  return n;
+}
+function savedOrder(){
+  const v=localStorage.getItem("romajiRaceOrder");
+  return v==="sequential"||v==="random"?v:null;
+}
+function rememberOrder(v){
+  const order=v==="sequential"?"sequential":"random";
+  localStorage.setItem("romajiRaceOrder",order);
+  for(const id of ["tOrder","dOrder"])
+    if(document.activeElement!==$(id)) $(id).value=order;
+  return order;
+}
 const firebaseReady = () => !!(firebaseConfig.apiKey && firebaseConfig.databaseURL && firebaseConfig.projectId);
 const serverNow = () => Date.now() + state.serverOffset;
 
@@ -1132,8 +1156,9 @@ for(const [srcId,levelId,countId,orderId] of
   };
   $(srcId).addEventListener("change",()=>{
     sync();
-    /* teacher's own set: sequential by default; built-in levels: random */
-    $(orderId).value=$(srcId).value==="custom"?"sequential":"random";
+    /* default order per source, unless the teacher saved a preference */
+    if(!savedOrder())
+      $(orderId).value=$(srcId).value==="custom"?"sequential":"random";
   });
   sync();
 }
@@ -1298,7 +1323,8 @@ $("demoStartBtn").addEventListener("click", ()=>{
     return;
   }
   const count=source==="custom"
-    ? activeSet().questions.length : Number($("dCount").value);
+    ? activeSet().questions.length : rememberCount($("dCount").value);
+  rememberOrder($("dOrder").value);
   const players=rememberPlayers($("dPlayers").value);
   $("dPlayers").value=String(players);
   if(myId>players){
@@ -1453,8 +1479,8 @@ $("createRoomBtn").addEventListener("click", async ()=>{
     state.mode="teacher"; state.myId=null; state.roomCode=code;
     state.players={};
     state.room={status:"lobby",level:Number($("tLevel").value),
-      count:source==="custom"?activeSet().questions.length:Number($("tCount").value),
-      source,order:$("tOrder").value,
+      count:source==="custom"?activeSet().questions.length:rememberCount($("tCount").value),
+      source,order:rememberOrder($("tOrder").value),
       maxPlayers:rememberPlayers($("tPlayers").value),
       questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
       seed:Math.floor(Math.random()*1e9),
@@ -1541,6 +1567,7 @@ $("rOrder").addEventListener("change", async e=>{
   try{
     await update(ref(fb.db,`rooms/${state.roomCode}`),
       {order:e.target.value,seed:Math.floor(Math.random()*1e9)});
+    rememberOrder(e.target.value);
   }catch(err){ fbError(err,"raceMsg"); }
 });
 for(const [elId,field] of [["rLevel","level"],["rCount","count"]]){
@@ -1550,6 +1577,7 @@ for(const [elId,field] of [["rLevel","level"],["rCount","count"]]){
     try{
       await update(ref(fb.db,`rooms/${state.roomCode}`),
         {[field]:Number(e.target.value),seed:Math.floor(Math.random()*1e9)});
+      if(field==="count") rememberCount(e.target.value);
     }catch(err){ fbError(err,"raceMsg"); }
   });
 }
@@ -1669,6 +1697,20 @@ $("leaveBtn").addEventListener("click", async ()=>{
   for(const id of ["tPlayers","dPlayers"])
     $(id).addEventListener("change",e=>{
       e.target.value=String(rememberPlayers(e.target.value));
+    });
+  $("tCount").value=String(savedCount());
+  $("dCount").value=String(savedCount());
+  for(const id of ["tCount","dCount"])
+    $(id).addEventListener("change",e=>{
+      e.target.value=String(rememberCount(e.target.value));
+    });
+  if(savedOrder()){
+    $("tOrder").value=savedOrder();
+    $("dOrder").value=savedOrder();
+  }
+  for(const id of ["tOrder","dOrder"])
+    $(id).addEventListener("change",e=>{
+      e.target.value=rememberOrder(e.target.value);
     });
   applyLang();
   if(roomParam) show("viewStudentJoin");
