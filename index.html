@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ローマ字レース | Wyścig romaji</title>
+<style>
+  :root{
+    --sky:#dff3ff; --sky2:#fff7e0; --ink:#17324f; --muted:#5b7a99;
+    --accent:#ff7a1a; --accent2:#ffb020; --good:#18a058; --bad:#e5484d;
+    --card:#ffffff; --line:#d7e7f5; --blue:#1e88e5; --radius:18px;
+    --shadow:0 10px 30px rgba(23,50,79,.14);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",
+      "Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,var(--sky) 0%,#eef9ff 45%,var(--sky2) 100%);
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:16px 14px 48px}
+  header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+  .flag{font-size:34px;line-height:1}
+  h1{font-size:clamp(24px,4.5vw,38px);margin:0;letter-spacing:.02em}
+  h1 .sub{display:block;font-size:14px;color:var(--muted);font-weight:600;margin-top:2px}
+  .spacer{flex:1}
+  .langbtn,.ghostbtn{
+    border:2px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:999px;padding:8px 16px;font-size:15px;font-weight:700;cursor:pointer;
+  }
+  .langbtn:hover,.ghostbtn:hover{border-color:var(--blue)}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+  .hidden{display:none !important}
+  .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:8px}
+  .mode{border:3px solid var(--line);border-radius:var(--radius);padding:22px 18px;text-align:center;
+    background:var(--card);cursor:pointer;transition:transform .12s,border-color .12s}
+  .mode:hover{transform:translateY(-3px);border-color:var(--accent2)}
+  .mode .ico{font-size:46px;line-height:1.1}
+  .mode h2{margin:8px 0 4px;font-size:22px}
+  .mode p{margin:0;color:var(--muted);font-size:14px;font-weight:600}
+  .notice{border-radius:14px;padding:12px 16px;font-weight:700;margin:14px 0;font-size:15px}
+  .notice.warn{background:#fff3d6;border:2px solid #ffd166;color:#7a5200}
+  .notice.err{background:#ffe3e3;border:2px solid #ffb3b3;color:#8c1d18}
+  .notice.ok{background:#e2f7e9;border:2px solid #9fe3bb;color:#0d5c33}
+  label.f{display:block;font-weight:800;margin:14px 0 6px;font-size:15px}
+  input[type=text],input[type=number],select{
+    width:100%;font-size:20px;font-weight:700;padding:12px 14px;border:3px solid var(--line);
+    border-radius:14px;color:var(--ink);background:#fbfdff;outline:none;
+  }
+  input:focus,select:focus{border-color:var(--blue)}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row>*{flex:1;min-width:150px}
+  .bigbtn{
+    display:inline-block;border:none;cursor:pointer;border-radius:999px;
+    background:linear-gradient(180deg,var(--accent2),var(--accent));color:#fff;
+    font-size:20px;font-weight:900;padding:14px 34px;box-shadow:0 6px 0 #c75a08;
+    transition:transform .08s,box-shadow .08s;
+  }
+  .bigbtn:active{transform:translateY(4px);box-shadow:0 2px 0 #c75a08}
+  .bigbtn:disabled{opacity:.45;cursor:not-allowed}
+  .bigbtn.blue{background:linear-gradient(180deg,#42a5f5,#1e88e5);box-shadow:0 6px 0 #1565c0}
+  .bigbtn.green{background:linear-gradient(180deg,#34c759,#18a058);box-shadow:0 6px 0 #0d6e3c}
+  .btnrow{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}
+  .roomcode{font-size:clamp(34px,7vw,56px);font-weight:900;letter-spacing:.18em;text-align:center;
+    background:#f2f9ff;border:3px dashed var(--blue);border-radius:16px;padding:10px 6px;margin:8px 0}
+  .statline{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+  .chip{background:#eef6ff;border:2px solid var(--line);border-radius:999px;
+    padding:6px 14px;font-weight:800;font-size:15px}
+  .chip b{color:var(--blue)}
+  /* ---- race ---- */
+  .qcard{position:sticky;top:8px;z-index:5;text-align:center;padding:16px 14px 14px}
+  .qmeta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    color:var(--muted);font-weight:800;font-size:14px}
+  .kana{font-size:clamp(38px,8vw,64px);font-weight:900;line-height:1.25;margin:6px 0 2px;word-break:break-all}
+  .romaji{font-size:clamp(22px,5vw,36px);font-weight:800;letter-spacing:.14em;
+    font-family:ui-monospace,"SF Mono",Consolas,monospace;word-break:break-all;min-height:1.4em}
+  .romaji .done{color:var(--good)}
+  .romaji .next{background:#ffe9b8;border-radius:6px;padding:0 2px}
+  .romaji .rest{color:#b9cddd}
+  .typedline{font-size:15px;color:var(--muted);font-weight:700;min-height:1.3em}
+  .typedline .bad{color:var(--bad)}
+  #typeInput{position:absolute;opacity:0;pointer-events:none;height:1px;width:1px}
+  .shake{animation:shake .25s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .countdown{font-size:clamp(70px,16vw,130px);font-weight:900;text-align:center;color:var(--accent);
+    line-height:1.1;text-shadow:0 4px 0 #ffd9ae}
+  .tracks{margin-top:16px;display:grid;gap:5px}
+  .tracks.two{grid-template-columns:1fr 1fr;column-gap:18px}
+  @media (max-width:760px){.tracks.two{grid-template-columns:1fr}}
+  .lane{display:flex;align-items:center;gap:8px}
+  .lane .who{width:64px;flex:none;text-align:right;font-weight:900;font-size:14px}
+  .lane .who .pos{color:var(--muted);font-weight:700;font-size:12px;display:block}
+  .lane.me .who{color:var(--accent)}
+  .road{position:relative;flex:1;height:26px;border-radius:8px;
+    background:repeating-linear-gradient(90deg,#5b7a99 0 26px,#54708c 26px 52px);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+  .road::after{content:"";position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;
+    background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 28px);opacity:.85}
+  .finishflag{position:absolute;right:2px;top:-4px;font-size:18px;z-index:2}
+  .car{position:absolute;top:50%;left:0;transform:translate(-50%,-50%) scaleX(-1);
+    font-size:22px;line-height:1;z-index:3;transition:left .35s linear;
+    filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+  .lane .pct{width:52px;flex:none;font-weight:800;font-size:13px;color:var(--muted)}
+  .lane.finished .road{background:repeating-linear-gradient(90deg,#2e9e63 0 26px,#278754 26px 52px)}
+  .lane.offline{opacity:.45}
+  table.results{width:100%;border-collapse:collapse;font-size:16px}
+  table.results th,table.results td{padding:8px 10px;border-bottom:2px solid var(--line);text-align:left}
+  table.results th{color:var(--muted);font-size:13px}
+  table.results tr.me td{background:#fff4e0;font-weight:900}
+  .podium{display:flex;gap:12px;justify-content:center;align-items:flex-end;margin:14px 0;flex-wrap:wrap}
+  .pod{text-align:center;border-radius:16px;padding:14px 20px;min-width:120px;font-weight:900}
+  .pod .medal{font-size:40px}
+  .pod.p1{background:#fff3c4;border:3px solid #ffd23e;font-size:22px;padding-bottom:34px}
+  .pod.p2{background:#eef2f7;border:3px solid #c3d2e0;padding-bottom:22px}
+  .pod.p3{background:#ffe7d6;border:3px solid #f0b98a}
+  .qrow{display:flex;align-items:center;gap:8px;padding:8px 10px;
+    border:2px solid var(--line);border-radius:12px;margin:6px 0;background:#fbfdff}
+  .qrow .qk{font-size:22px;font-weight:900;min-width:0;word-break:break-all}
+  .qrow .qr{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:var(--muted);
+    word-break:break-all}
+  .qrow .spacer{flex:1}
+  .iconbtn{border:2px solid var(--line);background:#fff;border-radius:10px;
+    padding:6px 10px;font-size:16px;cursor:pointer;font-weight:800}
+  .iconbtn:hover{border-color:var(--blue)}
+  .small{font-size:13px;color:var(--muted);font-weight:600}
+  .center{text-align:center}
+  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="flag">🏁</div>
+    <h1><span data-i18n="title">ローマ字レース</span>
+      <span class="sub" data-i18n="subtitle">みんなで ローマ字タイピング きょうそう！</span></h1>
+    <div class="spacer"></div>
+    <button class="langbtn" id="langBtn" type="button">Polski</button>
+  </header>
+
+  <!-- ===== HOME ===== -->
+  <section id="viewHome">
+    <div id="configNotice" class="notice warn hidden"></div>
+    <div class="modes">
+      <div class="mode" id="modeTeacher" role="button" tabindex="0">
+        <div class="ico">👩‍🏫</div>
+        <h2 data-i18n="teacher">先生</h2>
+        <p data-i18n="teacherDesc">レースを つくる</p>
+      </div>
+      <div class="mode" id="modeStudent" role="button" tabindex="0">
+        <div class="ico">🧒</div>
+        <h2 data-i18n="student">児童</h2>
+        <p data-i18n="studentDesc">コードと IDで はいる</p>
+      </div>
+      <div class="mode" id="modeDemo" role="button" tabindex="0">
+        <div class="ico">🏎️</div>
+        <h2 data-i18n="demo">れんしゅう</h2>
+        <p data-i18n="demoDesc">コンピュータと レース</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TEACHER SETUP ===== -->
+  <section id="viewTeacherSetup" class="card hidden">
+    <h2 data-i18n="teacherSetup">先生：レースを つくる</h2>
+    <div class="row">
+      <div>
+        <label class="f" data-i18n="qSource">もんだいの しゅるい</label>
+        <select id="tSource">
+          <option value="builtin" data-i18n="sourceBuiltin">よういされた レベル</option>
+          <option value="custom" data-i18n="sourceCustom">わたしの もんだい</option>
+        </select>
+      </div>
+      <div>
+        <label class="f">&nbsp;</label>
+        <button class="ghostbtn" id="editQuestionsSetupBtn" type="button"
+          data-i18n="editQuestions">✏️ もんだいを つくる</button>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label class="f" data-i18n="level">レベル</label>
+        <select id="tLevel">
+          <option value="1" data-i18n="level1">1 やさしい</option>
+          <option value="2" data-i18n="level2">2 ふつう</option>
+          <option value="3" data-i18n="level3">3 むずかしい</option>
+        </select>
+      </div>
+      <div>
+        <label class="f" data-i18n="qCount">もんだい数</label>
+        <select id="tCount">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="15">15</option>
+          <option value="20">20</option>
+        </select>
+      </div>
+      <div>
+        <label class="f" data-i18n="orderLabel">じゅんばん</label>
+        <select id="tOrder">
+          <option value="sequential" data-i18n="orderSequential">じゅんばんどおり</option>
+          <option value="random" selected data-i18n="orderRandom">ランダム</option>
+        </select>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="bigbtn" id="createRoomBtn" type="button" data-i18n="createRoom">レースを つくる</button>
+      <button class="ghostbtn" data-back type="button" data-i18n="back">もどる</button>
+    </div>
+    <div id="teacherSetupMsg"></div>
+  </section>
+
+  <!-- ===== STUDENT JOIN ===== -->
+  <section id="viewStudentJoin" class="card hidden">
+    <h2 data-i18n="studentJoin">児童：レースに はいる</h2>
+    <div class="row">
+      <div>
+        <label class="f" data-i18n="roomCode">レースコード</label>
+        <input type="text" id="sCode" maxlength="6" autocomplete="off"
+               autocapitalize="characters" spellcheck="false" placeholder="ABC123">
+      </div>
+      <div>
+        <label class="f" data-i18n="studentId">ID（1〜40）</label>
+        <input type="number" id="sId" min="1" max="40" inputmode="numeric" placeholder="1">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="bigbtn blue" id="joinBtn" type="button" data-i18n="join">はいる</button>
+      <button class="ghostbtn" data-back type="button" data-i18n="back">もどる</button>
+    </div>
+    <div id="studentJoinMsg"></div>
+  </section>
+
+  <!-- ===== DEMO SETUP ===== -->
+  <section id="viewDemoSetup" class="card hidden">
+    <h2 data-i18n="demoSetup">れんしゅうレース</h2>
+    <div class="row">
+      <div>
+        <label class="f" data-i18n="qSource">もんだいの しゅるい</label>
+        <select id="dSource">
+          <option value="builtin" data-i18n="sourceBuiltin">よういされた レベル</option>
+          <option value="custom" data-i18n="sourceCustom">わたしの もんだい</option>
+        </select>
+      </div>
+      <div>
+        <label class="f">&nbsp;</label>
+        <button class="ghostbtn" id="editQuestionsDemoBtn" type="button"
+          data-i18n="editQuestions">✏️ もんだいを つくる</button>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label class="f" data-i18n="studentId">ID（1〜40）</label>
+        <input type="number" id="dId" min="1" max="40" inputmode="numeric" value="1">
+      </div>
+      <div>
+        <label class="f" data-i18n="level">レベル</label>
+        <select id="dLevel">
+          <option value="1" data-i18n="level1">1 やさしい</option>
+          <option value="2" data-i18n="level2">2 ふつう</option>
+          <option value="3" data-i18n="level3">3 むずかしい</option>
+        </select>
+      </div>
+      <div>
+        <label class="f" data-i18n="qCount">もんだい数</label>
+        <select id="dCount">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="15">15</option>
+          <option value="20">20</option>
+        </select>
+      </div>
+      <div>
+        <label class="f" data-i18n="orderLabel">じゅんばん</label>
+        <select id="dOrder">
+          <option value="sequential" data-i18n="orderSequential">じゅんばんどおり</option>
+          <option value="random" selected data-i18n="orderRandom">ランダム</option>
+        </select>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="bigbtn green" id="demoStartBtn" type="button" data-i18n="start">スタート</button>
+      <button class="ghostbtn" data-back type="button" data-i18n="back">もどる</button>
+    </div>
+  </section>
+
+  <!-- ===== QUESTION EDITOR (teacher) ===== -->
+  <section id="viewQuestionEditor" class="card hidden">
+    <h2 data-i18n="editorTitle">✏️ わたしの もんだい</h2>
+    <div class="row">
+      <div>
+        <label class="f" data-i18n="setName">セットの なまえ</label>
+        <select id="qSetSelect"></select>
+      </div>
+      <div>
+        <label class="f">&nbsp;</label>
+        <div class="row">
+          <button class="ghostbtn" id="qNewSetBtn" type="button" data-i18n="newSet">＋ あたらしい セット</button>
+          <button class="ghostbtn" id="qDeleteSetBtn" type="button" data-i18n="deleteSet">セットを けす</button>
+        </div>
+      </div>
+    </div>
+    <label class="f" data-i18n="setName">セットの なまえ</label>
+    <input type="text" id="qSetName" maxlength="60">
+    <div class="row">
+      <div>
+        <label class="f" data-i18n="kanaLabel">もんだい（かな）</label>
+        <input type="text" id="qKanaInput" maxlength="40" placeholder="さくら"
+               autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label class="f" data-i18n="romajiLabel">ローマ字</label>
+        <input type="text" id="qRomajiInput" maxlength="60" placeholder="sakura"
+               autocomplete="off" autocapitalize="none" spellcheck="false">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="bigbtn blue" id="qAddBtn" type="button" data-i18n="addQuestion">＋ もんだいを たす</button>
+      <span class="chip" id="qCountChip"></span>
+    </div>
+    <div id="qEditorMsg"></div>
+    <div id="qList"></div>
+    <div class="btnrow">
+      <button class="ghostbtn" id="qExportBtn" type="button" data-i18n="exportSet">ファイルに ほぞん</button>
+      <button class="ghostbtn" id="qImportBtn" type="button" data-i18n="importSet">ファイルから よむ</button>
+      <input type="file" id="qImportFile" accept=".json,application/json" class="hidden">
+      <button class="bigbtn green" id="qEditorBackBtn" type="button" data-i18n="done">できた</button>
+    </div>
+    <p class="small" data-i18n="editorHint">もんだいは この ブラウザに ほぞんされます。さいだい 20もん。</p>
+  </section>
+
+  <!-- ===== LOBBY / RACE / RESULTS ===== -->
+  <section id="viewRace" class="hidden">
+    <div class="card" id="roomCard">
+      <div class="center small" data-i18n="roomCode">レースコード</div>
+      <div class="roomcode" id="roomCodeText">------</div>
+      <div class="statline" id="roomStats"></div>
+      <div class="row hidden" id="teacherSettings">
+        <div>
+          <label class="f" data-i18n="qSource">もんだいの しゅるい</label>
+          <select id="rSource">
+            <option value="builtin" data-i18n="sourceBuiltin">よういされた レベル</option>
+            <option value="custom" data-i18n="sourceCustom">わたしの もんだい</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" data-i18n="level">レベル</label>
+          <select id="rLevel">
+            <option value="1" data-i18n="level1">1 やさしい</option>
+            <option value="2" data-i18n="level2">2 ふつう</option>
+            <option value="3" data-i18n="level3">3 むずかしい</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" data-i18n="qCount">もんだい数</label>
+          <select id="rCount">
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="15">15</option>
+            <option value="20">20</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" data-i18n="orderLabel">じゅんばん</label>
+          <select id="rOrder">
+            <option value="sequential" data-i18n="orderSequential">じゅんばんどおり</option>
+            <option value="random" data-i18n="orderRandom">ランダム</option>
+          </select>
+        </div>
+        <div>
+          <label class="f">&nbsp;</label>
+          <button class="ghostbtn" id="editQuestionsRoomBtn" type="button"
+            data-i18n="editQuestions">✏️ もんだいを つくる</button>
+        </div>
+      </div>
+      <div class="btnrow" id="teacherControls">
+        <button class="bigbtn" id="startRaceBtn" type="button" data-i18n="startRace">レース スタート！</button>
+        <button class="ghostbtn hidden" id="resetRaceBtn" type="button" data-i18n="resetRace">もういちど</button>
+        <button class="ghostbtn hidden" id="endRaceBtn" type="button" data-i18n="endRace">おわる</button>
+        <button class="ghostbtn hidden" id="csvBtn" type="button">CSV</button>
+        <button class="ghostbtn hidden" id="removeIdBtn" type="button" data-i18n="removeId">IDを けす</button>
+        <button class="ghostbtn" id="copyLinkBtn" type="button" data-i18n="copyLink">リンクを コピー</button>
+        <button class="ghostbtn" id="leaveBtn" type="button" data-i18n="leave">でる</button>
+      </div>
+      <div id="raceMsg"></div>
+    </div>
+
+    <div class="card qcard hidden" id="qCard">
+      <div class="qmeta">
+        <span id="qProgress"></span>
+        <span id="qTimer"></span>
+        <span id="qRank"></span>
+      </div>
+      <div class="countdown hidden" id="countdownText">3</div>
+      <div id="qBody">
+        <div class="kana" id="qKana"></div>
+        <div class="romaji" id="qRomaji"></div>
+        <div class="typedline" id="qTyped"></div>
+      </div>
+      <input id="typeInput" type="text" autocomplete="off" autocapitalize="none"
+             autocorrect="off" spellcheck="false" aria-label="typing">
+    </div>
+
+    <div class="card hidden" id="resultsCard">
+      <h2 class="center" data-i18n="results">けっか</h2>
+      <div class="podium" id="podium"></div>
+      <div style="overflow-x:auto">
+        <table class="results">
+          <thead><tr>
+            <th data-i18n="place">じゅんい</th><th>ID</th>
+            <th data-i18n="time">タイム</th>
+            <th data-i18n="accuracy">せいかくさ</th>
+            <th data-i18n="mistakes">ミス</th>
+          </tr></thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tracks" id="tracks"></div>
+  </section>
+
+  <footer data-i18n="footer">ローマ字レース — 40人まで いっしょに きょうそうできます</footer>
+</div>
+
+<script type="module">
+/* ============================================================
+   ★ Firebase の設定 ★
+   Firebase コンソールで表示される firebaseConfig をここに貼ってください。
+   （README.md の手順を参照。空のままだと「れんしゅう」だけ動きます）
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "",
+  authDomain: "",
+  databaseURL: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
+/* ================= i18n ================= */
+const I18N = {
+  ja: {
+    title:"ローマ字レース", subtitle:"みんなで ローマ字タイピング きょうそう！",
+    teacher:"先生", teacherDesc:"レースを つくる",
+    student:"児童", studentDesc:"コードと IDで はいる",
+    demo:"れんしゅう", demoDesc:"コンピュータと レース",
+    teacherSetup:"先生：レースを つくる", level:"レベル",
+    level1:"1 やさしい", level2:"2 ふつう", level3:"3 むずかしい",
+    qCount:"もんだい数", createRoom:"レースを つくる", back:"もどる",
+    studentJoin:"児童：レースに はいる", roomCode:"レースコード",
+    studentId:"ID（1〜40）", join:"はいる",
+    demoSetup:"れんしゅうレース", start:"スタート",
+    startRace:"レース スタート！", resetRace:"もういちど", endRace:"おわる",
+    copyLink:"リンクを コピー", leave:"でる",
+    results:"けっか", place:"じゅんい", time:"タイム",
+    accuracy:"せいかくさ", mistakes:"ミス",
+    footer:"ローマ字レース — 40人まで いっしょに きょうそうできます",
+    noConfig:"Firebase が まだ せっていされていません。「れんしゅう」だけ あそべます。",
+    joined:"はいった人", waiting:"先生の スタートを まっています…",
+    getReady:"ようい…", go:"スタート！", finished:"ゴール！",
+    question:"もんだい", rank:"いま", placeSuffix:"い",
+    idTaken:"その IDは もう つかわれています。べつの IDに してください。",
+    roomNotFound:"その コードの レースは ありません。",
+    enterCodeId:"コードと ID（1〜40）を いれてください。",
+    connecting:"つないでいます…", copied:"コピーしました！",
+    you:"あなた", demoNote:"れんしゅう（コンピュータ 39人）",
+    allFinished:"みんな ゴールしました！", raceEnded:"レースが おわりました",
+    levelLabel:"レベル", countLabel:"もんだい", statusLobby:"まちあわせ中",
+    statusRacing:"レース中", statusFinished:"おわり",
+    error:"エラーが おきました。もういちど ためしてください。",
+    authError:"Firebase の「匿名ログイン」が ゆうこうに なっていません。",
+    notFinished:"まだ ゴールしていない",
+    removeId:"IDを けす", enterIdToRemove:"けす ID（1〜40）を いれてください",
+    removedByTeacher:"先生が IDを けしました。もういちど はいってください。",
+    qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた レベル",
+    orderLabel:"じゅんばん", orderSequential:"じゅんばんどおり",
+    orderRandom:"ランダム",
+    sourceCustom:"わたしの もんだい", editQuestions:"✏️ もんだいを つくる",
+    editorTitle:"✏️ わたしの もんだい", setName:"セットの なまえ",
+    newSet:"＋ あたらしい セット", deleteSet:"セットを けす",
+    kanaLabel:"もんだい（かな）", romajiLabel:"ローマ字",
+    addQuestion:"＋ もんだいを たす", exportSet:"ファイルに ほぞん",
+    importSet:"ファイルから よむ", done:"できた",
+    editorHint:"もんだいは この ブラウザに ほぞんされます。さいだい 20もん。",
+    defaultSetName:"わたしの もんだい", questionsUnit:"もん",
+    emptySet:"もんだいが まだ ありません。「もんだいを つくる」から たしてください。",
+    badQuestion:"かなと ローマ字（a〜z）を いれてください。",
+    setFull:"さいだい 20もんです。",
+    importError:"ファイルを よめませんでした。",
+    importOk:"ファイルを よみました！",
+    confirmDeleteSet:"この セットを けしますか？"
+  },
+  pl: {
+    title:"Wyścig romaji", subtitle:"Konkurs pisania romaji dla całej klasy!",
+    teacher:"Nauczyciel", teacherDesc:"Tworzy wyścig",
+    student:"Uczeń", studentDesc:"Wchodzi kodem i ID",
+    demo:"Trening", demoDesc:"Wyścig z komputerem",
+    teacherSetup:"Nauczyciel: utwórz wyścig", level:"Poziom",
+    level1:"1 łatwy", level2:"2 średni", level3:"3 trudny",
+    qCount:"Liczba pytań", createRoom:"Utwórz wyścig", back:"Wróć",
+    studentJoin:"Uczeń: dołącz do wyścigu", roomCode:"Kod wyścigu",
+    studentId:"ID (1–40)", join:"Dołącz",
+    demoSetup:"Wyścig treningowy", start:"Start",
+    startRace:"Start wyścigu!", resetRace:"Jeszcze raz", endRace:"Zakończ",
+    copyLink:"Kopiuj link", leave:"Wyjdź",
+    results:"Wyniki", place:"Miejsce", time:"Czas",
+    accuracy:"Dokładność", mistakes:"Błędy",
+    footer:"Wyścig romaji — do 40 uczniów jednocześnie",
+    noConfig:"Firebase nie jest jeszcze skonfigurowany. Działa tylko trening.",
+    joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",
+    getReady:"Przygotuj się…", go:"START!", finished:"META!",
+    question:"Pytanie", rank:"Teraz", placeSuffix:". miejsce",
+    idTaken:"To ID jest już zajęte. Wybierz inne.",
+    roomNotFound:"Nie ma wyścigu o tym kodzie.",
+    enterCodeId:"Wpisz kod i ID (1–40).",
+    connecting:"Łączenie…", copied:"Skopiowano!",
+    you:"Ty", demoNote:"Trening (39 komputerów)",
+    allFinished:"Wszyscy na mecie!", raceEnded:"Wyścig zakończony",
+    levelLabel:"Poziom", countLabel:"Pytań", statusLobby:"Poczekalnia",
+    statusRacing:"Wyścig trwa", statusFinished:"Koniec",
+    error:"Wystąpił błąd. Spróbuj jeszcze raz.",
+    authError:"W Firebase nie włączono logowania anonimowego.",
+    notFinished:"nie ukończył",
+    removeId:"Usuń ID", enterIdToRemove:"Podaj ID do usunięcia (1–40)",
+    removedByTeacher:"Nauczyciel usunął Twoje ID. Dołącz jeszcze raz.",
+    qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe poziomy",
+    orderLabel:"Kolejność", orderSequential:"Po kolei",
+    orderRandom:"Losowo",
+    sourceCustom:"Moje pytania", editQuestions:"✏️ Twórz pytania",
+    editorTitle:"✏️ Moje pytania", setName:"Nazwa zestawu",
+    newSet:"＋ Nowy zestaw", deleteSet:"Usuń zestaw",
+    kanaLabel:"Pytanie (kana)", romajiLabel:"Romaji",
+    addQuestion:"＋ Dodaj pytanie", exportSet:"Zapisz do pliku",
+    importSet:"Wczytaj z pliku", done:"Gotowe",
+    editorHint:"Pytania zapisują się w tej przeglądarce. Maksymalnie 20 pytań.",
+    defaultSetName:"Moje pytania", questionsUnit:"pytań",
+    emptySet:"Zestaw jest pusty. Dodaj pytania przyciskiem „Twórz pytania”.",
+    badQuestion:"Wpisz kana i romaji (tylko litery a–z).",
+    setFull:"Maksymalnie 20 pytań.",
+    importError:"Nie udało się wczytać pliku.",
+    importOk:"Wczytano plik!",
+    confirmDeleteSet:"Usunąć ten zestaw?"
+  }
+};
+let lang = (navigator.language || "ja").toLowerCase().startsWith("pl") ? "pl" : "ja";
+const t = k => (I18N[lang] && I18N[lang][k]) || I18N.ja[k] || k;
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.getElementById("langBtn").textContent = lang === "ja" ? "Polski" : "日本語";
+  const nc = document.getElementById("configNotice");
+  if (!firebaseReady()) { nc.textContent = "⚠️ " + t("noConfig"); nc.classList.remove("hidden"); }
+  else nc.classList.add("hidden");
+  renderAll();
+}
+document.getElementById("langBtn").addEventListener("click", () => {
+  lang = lang === "ja" ? "pl" : "ja"; applyLang();
+});
+
+/* ================= Questions ================= */
+/* [kana, canonical romaji] — variants (si/shi, ti/chi, tu/tsu, hu/fu,
+   zi/ji, sya/sha, oo/ou, ee/ei, o/wo, n/nn …) are accepted automatically. */
+const QUESTIONS = {
+  1: [
+    ["さくら","sakura"],["ねこ","neko"],["いぬ","inu"],["うみ","umi"],["やま","yama"],
+    ["かわ","kawa"],["そら","sora"],["はな","hana"],["つき","tsuki"],["ほし","hoshi"],
+    ["あめ","ame"],["ゆき","yuki"],["かぜ","kaze"],["もり","mori"],["しま","shima"],
+    ["くも","kumo"],["あさ","asa"],["よる","yoru"],["ひる","hiru"],["ふね","fune"],
+    ["りんご","ringo"],["みかん","mikan"],["すいか","suika"],["ばなな","banana"],["ぱん","pan"],
+    ["ほん","hon"],["かばん","kaban"],["とけい","tokei"],["でんわ","denwa"],["くるま","kuruma"],
+    ["じてんしゃ","jitensha"],["がっこう","gakkou"],["せんせい","sensei"],["ともだち","tomodachi"],
+    ["かぞく","kazoku"],["でんしゃ","densha"],["しんぶん","shinbun"],["かんじ","kanji"],
+    ["ひらがな","hiragana"],["カタカナ","katakana"],["テレビ","terebi"],["カメラ","kamera"],
+    ["すし","sushi"],["さかな","sakana"],["とり","tori"],["うさぎ","usagi"],["くま","kuma"],
+    ["ぞう","zou"],["きりん","kirin"],["ぺんぎん","pengin"],["いるか","iruka"],["かめ","kame"]
+  ],
+  2: [
+    ["きょう","kyou"],["りょこう","ryokou"],["しゃしん","shashin"],["としょかん","toshokan"],
+    ["びょういん","byouin"],["ぎゅうにゅう","gyuunyuu"],["ちょっと","chotto"],["ずっと","zutto"],
+    ["がっき","gakki"],["きっぷ","kippu"],["ざっし","zasshi"],["でんしゃ","densha"],
+    ["コンピュータ","konpyuuta"],["チョコレート","chokoreeto"],["アイスクリーム","aisukuriimu"],
+    ["しょうがっこう","shougakkou"],["ちゅうがっこう","chuugakkou"],["きょうしつ","kyoushitsu"],
+    ["たいいくかん","taiikukan"],["プール","puuru"],["グラウンド","guraundo"],
+    ["しゅくだい","shukudai"],["べんきょう","benkyou"],["れんしゅう","renshuu"],
+    ["うんどうかい","undoukai"],["ぶんかさい","bunkasai"],["えんそく","ensoku"],
+    ["にほんご","nihongo"],["えいご","eigo"],["さんすう","sansuu"],["りか","rika"],
+    ["おんがく","ongaku"],["ずこう","zukou"],["かていか","kateika"],["しゃかい","shakai"],
+    ["きゅうしょく","kyuushoku"],["そうじ","souji"],["あいさつ","aisatsu"],
+    ["じゃんけん","janken"],["かくれんぼ","kakurenbo"],["おにごっこ","onigokko"],
+    ["なわとび","nawatobi"],["サッカー","sakkaa"],["やきゅう","yakyuu"],["すいえい","suiei"],
+    ["りょかん","ryokan"],["おんせん","onsen"],["じんじゃ","jinja"],["おてら","otera"],
+    ["こうえん","kouen"],["どうぶつえん","doubutsuen"],["すいぞくかん","suizokukan"]
+  ],
+  3: [
+    ["おはようございます","ohayougozaimasu"],["ありがとうございます","arigatougozaimasu"],
+    ["きょうは いい てんきです","kyouhaiitenkidesu"],
+    ["わたしは がくせいです","watashihagakuseidesu"],
+    ["ともだちと あそびます","tomodachitoasobimasu"],
+    ["ほんを よんでいます","honwoyondeimasu"],
+    ["でんしゃで いきます","denshadeikimasu"],
+    ["さくらが さいています","sakuragasait eimasu".replace(" ","")],
+    ["あした がっこうへ いきます","ashitagakkouheikimasu"],
+    ["まいにち べんきょうします","mainichibenkyoushimasu"],
+    ["おなかが すきました","onakagasukimashita"],
+    ["のどが かわきました","nodogakawakimashita"],
+    ["てを あらってください","tewoarattekudasai"],
+    ["しずかに してください","shizukanishitekudasai"],
+    ["もういちど いってください","mouichidoittekudasai"],
+    ["ゆっくり はなしてください","yukkurihanashitekudasai"],
+    ["きょうしつに はいります","kyoushitsunihairimasu"],
+    ["グラウンドで はしります","guraundodehashirimasu"],
+    ["きゅうしょくを たべます","kyuushokuwotabemasu"],
+    ["うたを うたいます","utawoutaimasu"],
+    ["えを かきます","ewokakimasu"],
+    ["てがみを かきます","tegamiwokakimasu"],
+    ["しゃしんを とります","shashinwotorimasu"],
+    ["おんがくを ききます","ongakuwokikimasu"],
+    ["テレビを みます","terebiwomimasu"],
+    ["かんじを おぼえます","kanjiwooboemasu"],
+    ["ローマ字を れんしゅうします","roomajiworenshuushimasu"],
+    ["はやく タイピングします","hayakut aipingushimasu".replace(" ","")],
+    ["みんなで きょうそうします","minnadekyousoushimasu"],
+    ["ゴールまで がんばります","goorumadeganbarimasu"]
+  ]
+};
+
+/* Deterministic shuffle from seed — every student gets the same questions. */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;
+  let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;
+  return((x^x>>>14)>>>0)/4294967296;}}
+function pickQuestions(level,count,seed){
+  const pool=[...QUESTIONS[level]]; const rnd=mulberry32(seed);
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const out=[]; let k=0;
+  while(out.length<count){ out.push(pool[k%pool.length]); k++; }
+  return out;
+}
+
+/* Accepted romaji variants for a canonical string. */
+const VARIANT_RULES=[
+  ["shi","si"],["chi","ti"],["tsu","tu"],["fu","hu"],["ji","zi"],
+  ["sha","sya"],["shu","syu"],["sho","syo"],
+  ["cha","tya"],["chu","tyu"],["cho","tyo"],
+  ["cha","cya"],["chu","cyu"],["cho","cyo"],
+  ["ja","zya"],["ju","zyu"],["jo","zyo"],
+  ["ja","jya"],["ju","jyu"],["jo","jyo"],
+  ["ou","oo"],["ei","ee"],["wo","o"],["he","e"],
+  ["uu","u-"],["aa","a-"],["ee","e-"],["oo","o-"],
+  ["nn","n"],["mm","m"]
+];
+function variantsOf(canonical){
+  let set=new Set([canonical]);
+  for(let pass=0;pass<3;pass++){
+    const next=new Set(set);
+    for(const s of set){
+      for(const [a,b] of VARIANT_RULES){
+        let idx=0;
+        while(true){
+          const i=s.indexOf(a,idx); if(i<0)break;
+          next.add(s.slice(0,i)+b+s.slice(i+a.length));
+          idx=i+1;
+          if(next.size>400)break;
+        }
+        if(next.size>400)break;
+      }
+      if(next.size>400)break;
+    }
+    if(next.size===set.size){set=next;break;}
+    set=next;
+  }
+  /* final -n may also be typed -nn */
+  for(const s of [...set]) if(s.endsWith("n")&&!s.endsWith("nn")) set.add(s+"n");
+  /* ん before a consonant may be typed n or nn (kanji / kannji),
+     and m before b/p (shinbun / shimbun) */
+  for(let pass=0;pass<4;pass++){
+    const before=set.size;
+    for(const s of [...set]){
+      for(let i=0;i<s.length-1;i++){
+        if(s[i]==="n" && s[i+1]!=="n" && !"aiueony".includes(s[i+1])){
+          set.add(s.slice(0,i+1)+"n"+s.slice(i+1));
+          if("bp".includes(s[i+1])) set.add(s.slice(0,i)+"m"+s.slice(i+1));
+        }
+      }
+      if(set.size>600) break;
+    }
+    if(set.size===before) break;
+  }
+  return [...set];
+}
+
+/* ================= State ================= */
+const $ = id => document.getElementById(id);
+const state = {
+  mode: null,            // "teacher" | "student" | "demo"
+  roomCode: null,
+  myId: null,            // student ID 1..40 (student/demo)
+  room: null,            // {status, level, count, seed, startAt, hostUid}
+  players: {},           // id -> {uid, progress, qIndex, correctChars, mistakes, finishMs, online}
+  questions: [],
+  qIndex: 0, typed: "", variants: [], correctChars: 0, mistakes: 0,
+  totalChars: 1, startedAt: 0, finished: false, finishMs: null,
+  demoBots: null, demoTimer: null, tickTimer: null,
+  lastSync: 0, serverOffset: 0
+};
+const CARS = ["🏎️","🚗","🚙","🚕","🚌","🚓","🚑","🚒","🛻","🚚"];
+const carFor = id => CARS[(id-1)%CARS.length];
+const firebaseReady = () => !!(firebaseConfig.apiKey && firebaseConfig.databaseURL && firebaseConfig.projectId);
+const serverNow = () => Date.now() + state.serverOffset;
+
+function show(view){
+  for(const v of ["viewHome","viewTeacherSetup","viewStudentJoin","viewDemoSetup","viewQuestionEditor","viewRace"])
+    $(v).classList.toggle("hidden", v!==view);
+  window.scrollTo({top:0});
+}
+document.querySelectorAll("[data-back]").forEach(b =>
+  b.addEventListener("click", () => show("viewHome")));
+$("modeStudent").addEventListener("click", () => show("viewStudentJoin"));
+$("modeDemo").addEventListener("click", () => show("viewDemoSetup"));
+
+function msg(elId, text, kind){
+  const el=$(elId);
+  el.innerHTML = text ? `<div class="notice ${kind||"warn"}">${text}</div>` : "";
+}
+const esc = s => String(s).replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fmtTime(ms){
+  if(ms==null) return "—";
+  const s=ms/1000; return s<60 ? s.toFixed(1)+"s"
+    : Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")+"."+Math.floor((s%1)*10);
+}
+function accuracyOf(p){
+  const c=p.correctChars||0, m=p.mistakes||0;
+  return (c+m)===0 ? 100 : Math.round(c/(c+m)*100);
+}
+function rankedPlayers(){
+  return Object.entries(state.players)
+    .map(([id,p]) => ({id:Number(id), ...p}))
+    .sort((a,b)=>{
+      const af=a.finishMs!=null, bf=b.finishMs!=null;
+      if(af&&bf) return a.finishMs-b.finishMs;
+      if(af) return -1; if(bf) return 1;
+      if((b.progress||0)!==(a.progress||0)) return (b.progress||0)-(a.progress||0);
+      return (a.mistakes||0)-(b.mistakes||0);
+    });
+}
+
+/* ================= Rendering ================= */
+function renderAll(){
+  if($("viewRace").classList.contains("hidden")) return;
+  renderRoomHead(); renderTracks(); renderQuestion(); renderResults();
+}
+function renderRoomHead(){
+  const isDemo = state.mode==="demo";
+  $("roomCodeText").textContent = isDemo ? "🏎️" : (state.roomCode||"------");
+  const n = Object.keys(state.players).length;
+  const r = state.room||{};
+  const statusText = r.status==="racing"||r.status==="countdown" ? t("statusRacing")
+    : r.status==="finished" ? t("statusFinished") : t("statusLobby");
+  $("roomStats").innerHTML =
+    `<span class="chip">${t("joined")}: <b>${n} / 40</b></span>`+
+    `<span class="chip">${t("levelLabel")}: <b>${r.level||"-"}</b></span>`+
+    `<span class="chip">${t("countLabel")}: <b>${r.count||"-"}</b></span>`+
+    `<span class="chip"><b>${isDemo?t("demoNote"):statusText}</b></span>`+
+    (state.myId?`<span class="chip">ID: <b>${state.myId}</b> ${carFor(state.myId)}</span>`:"");
+  const isTeacher = state.mode==="teacher";
+  $("teacherSettings").classList.toggle("hidden", !isTeacher);
+  if(isTeacher){
+    if(document.activeElement!==$("rSource"))
+      $("rSource").value=r.source==="custom"?"custom":"builtin";
+    if(document.activeElement!==$("rLevel")) $("rLevel").value=String(r.level||1);
+    if(document.activeElement!==$("rCount") &&
+       [5,10,15,20].includes(r.count)) $("rCount").value=String(r.count);
+    if(document.activeElement!==$("rOrder"))
+      $("rOrder").value=r.order==="sequential"?"sequential":"random";
+    const lock = r.status==="racing"||r.status==="countdown";
+    const custom = r.source==="custom";
+    $("rSource").disabled=lock;
+    $("rOrder").disabled=lock;
+    $("rLevel").disabled=lock||custom;
+    $("rCount").disabled=lock||custom;
+    $("editQuestionsRoomBtn").disabled=lock;
+  }
+  $("startRaceBtn").classList.toggle("hidden", !isTeacher || r.status==="racing" || r.status==="countdown");
+  $("resetRaceBtn").classList.toggle("hidden", !isTeacher || r.status==="lobby" || !r.status);
+  $("endRaceBtn").classList.toggle("hidden", !isTeacher || r.status!=="racing");
+  $("csvBtn").classList.toggle("hidden", !isTeacher || n===0);
+  $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0);
+  $("copyLinkBtn").classList.toggle("hidden", isDemo);
+  if(state.mode==="student" && r.status==="lobby")
+    msg("raceMsg","⏳ "+t("waiting"),"ok");
+  else if(r.status==="finished")
+    msg("raceMsg","🏁 "+t("raceEnded"),"ok");
+  else if(state.mode!=="teacher")
+    msg("raceMsg","","ok");
+}
+function renderTracks(){
+  const ranked = rankedPlayers();
+  const pos = {}; ranked.forEach((p,i)=>pos[p.id]=i+1);
+  const ids = Object.keys(state.players).map(Number).sort((a,b)=>a-b);
+  const box = $("tracks");
+  box.classList.toggle("two", state.mode==="teacher" || ids.length>12);
+  box.innerHTML = ids.map(id=>{
+    const p=state.players[id];
+    const pct=Math.round((p.progress||0)*100);
+    const left=3+(p.progress||0)*94;
+    return `<div class="lane ${id===state.myId?"me":""} ${p.finishMs!=null?"finished":""} ${p.online===false?"offline":""}">
+      <div class="who">ID ${id}${id===state.myId?" ★":""}
+        <span class="pos">${pos[id]}${lang==="ja"?"い":""}</span></div>
+      <div class="road"><span class="car" style="left:${left}%">${carFor(id)}</span>
+        <span class="finishflag">🏁</span></div>
+      <div class="pct">${p.finishMs!=null?fmtTime(p.finishMs):pct+"%"}</div>
+    </div>`;
+  }).join("");
+}
+function racePhase(){
+  /* lobby | countdown | racing | done(me) */
+  const r=state.room; if(!r) return "lobby";
+  if(r.status==="lobby"||!r.status) return "lobby";
+  if(state.finished) return "done";
+  if(r.status==="finished") return "done";
+  if(serverNow() < (r.startAt||0)) return "countdown";
+  return "racing";
+}
+function renderQuestion(){
+  const isPlayer = state.mode==="student"||state.mode==="demo";
+  const phase = racePhase();
+  const showQ = isPlayer && phase!=="lobby";
+  $("qCard").classList.toggle("hidden", !showQ);
+  if(!showQ) return;
+  const cd=$("countdownText"), body=$("qBody");
+  if(phase==="countdown"){
+    const remain=Math.ceil(((state.room.startAt||0)-serverNow())/1000);
+    cd.textContent = remain>0 ? remain : t("go");
+    cd.classList.remove("hidden"); body.classList.add("hidden");
+  } else {
+    cd.classList.add("hidden"); body.classList.remove("hidden");
+  }
+  const total=state.questions.length;
+  $("qProgress").textContent = `${t("question")} ${Math.min(state.qIndex+1,total)} / ${total}`;
+  const ranked=rankedPlayers();
+  const myPos=ranked.findIndex(p=>p.id===state.myId)+1;
+  $("qRank").textContent = myPos>0 ? `${t("rank")} ${myPos}${t("placeSuffix")}` : "";
+  if(phase==="racing"||phase==="done"){
+    const elapsed = state.finishMs!=null ? state.finishMs
+      : Math.max(0, serverNow()-(state.room.startAt||serverNow()));
+    $("qTimer").textContent = "⏱ "+fmtTime(elapsed);
+  } else $("qTimer").textContent = "";
+  if(state.finished){
+    $("qKana").textContent="🏁 "+t("finished");
+    $("qRomaji").innerHTML=`<span class="done">${fmtTime(state.finishMs)}</span>`;
+    $("qTyped").textContent=`${t("accuracy")} ${accuracyOf(state)}% / ${t("mistakes")} ${state.mistakes}`;
+    return;
+  }
+  const q=state.questions[state.qIndex];
+  if(!q) return;
+  $("qKana").textContent=q[0];
+  const canon=q[1];
+  /* highlight canonical romaji by how much of it the typed text covers */
+  let covered=0;
+  for(const v of state.variants){
+    if(v.startsWith(state.typed)){
+      /* map typed length onto canonical length proportionally for display */
+      covered=Math.max(covered, Math.round(state.typed.length/v.length*canon.length));
+    }
+  }
+  covered=Math.min(covered, canon.length);
+  $("qRomaji").innerHTML =
+    `<span class="done">${esc(canon.slice(0,covered))}</span>`+
+    (covered<canon.length?`<span class="next">${esc(canon[covered])}</span>`:"")+
+    `<span class="rest">${esc(canon.slice(covered+1))}</span>`;
+  $("qTyped").innerHTML = state.typed
+    ? `⌨️ <b>${esc(state.typed)}</b>` : "";
+}
+function renderResults(){
+  const r=state.room||{};
+  const ranked=rankedPlayers();
+  const allDone = ranked.length>0 && ranked.every(p=>p.finishMs!=null);
+  const show = (r.status==="finished"||allDone) && ranked.length>0 && racePhase()!=="lobby";
+  $("resultsCard").classList.toggle("hidden", !show);
+  if(!show) return;
+  const medals=["🥇","🥈","🥉"], cls=["p1","p2","p3"];
+  $("podium").innerHTML=[1,0,2].filter(i=>ranked[i]).map(i=>{
+    const p=ranked[i];
+    return `<div class="pod ${cls[i]}"><div class="medal">${medals[i]}</div>
+      <div>${carFor(p.id)} ID ${p.id}</div><div>${fmtTime(p.finishMs)}</div></div>`;
+  }).join("");
+  $("resultsBody").innerHTML=ranked.map((p,i)=>`<tr class="${p.id===state.myId?"me":""}">
+    <td>${i+1}</td><td>${carFor(p.id)} ${p.id}</td>
+    <td>${p.finishMs!=null?fmtTime(p.finishMs):t("notFinished")}</td>
+    <td>${accuracyOf(p)}%</td><td>${p.mistakes||0}</td></tr>`).join("");
+}
+
+/* ================= Teacher's own questions ================= */
+const MAX_CUSTOM_QUESTIONS = 20;
+let customSets = [];
+let activeSetIdx = 0;
+let editorReturnView = "viewHome";
+function loadCustomSets(){
+  try{
+    const raw=JSON.parse(localStorage.getItem("romajiRaceCustomSets")||"[]");
+    if(Array.isArray(raw))
+      customSets=raw.filter(s=>s&&Array.isArray(s.questions)).map(s=>({
+        name:String(s.name||t("defaultSetName")).slice(0,60),
+        questions:s.questions.filter(q=>Array.isArray(q)&&q.length>=2)
+          .map(q=>[String(q[0]).slice(0,40),String(q[1]).toLowerCase().slice(0,60)])
+          .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
+          .slice(0,MAX_CUSTOM_QUESTIONS)
+      }));
+  }catch(e){ customSets=[]; }
+  if(!customSets.length)
+    customSets=[{name:t("defaultSetName")+" 1",questions:[]}];
+  activeSetIdx=Math.min(
+    Number(localStorage.getItem("romajiRaceActiveSet")||0),
+    customSets.length-1);
+  if(!(activeSetIdx>=0)) activeSetIdx=0;
+}
+function saveCustomSets(){
+  localStorage.setItem("romajiRaceCustomSets",JSON.stringify(customSets));
+  localStorage.setItem("romajiRaceActiveSet",String(activeSetIdx));
+}
+const activeSet = () => customSets[activeSetIdx];
+function renderEditor(){
+  const sel=$("qSetSelect");
+  sel.innerHTML=customSets.map((s,i)=>
+    `<option value="${i}">${esc(s.name)} (${s.questions.length})</option>`).join("");
+  sel.value=String(activeSetIdx);
+  if(document.activeElement!==$("qSetName"))
+    $("qSetName").value=activeSet().name;
+  $("qCountChip").innerHTML=
+    `<b>${activeSet().questions.length}</b> / ${MAX_CUSTOM_QUESTIONS} ${t("questionsUnit")}`;
+  $("qList").innerHTML=activeSet().questions.map((q,i)=>`
+    <div class="qrow">
+      <span class="small">${i+1}.</span>
+      <span class="qk">${esc(q[0])}</span>
+      <span class="qr">${esc(q[1])}</span>
+      <span class="spacer"></span>
+      <button class="iconbtn" data-qmove="${i}|-1" type="button" ${i===0?"disabled":""}>↑</button>
+      <button class="iconbtn" data-qmove="${i}|1" type="button"
+        ${i===activeSet().questions.length-1?"disabled":""}>↓</button>
+      <button class="iconbtn" data-qdel="${i}" type="button">✕</button>
+    </div>`).join("");
+  document.querySelectorAll("[data-qdel]").forEach(b=>
+    b.addEventListener("click",()=>{
+      activeSet().questions.splice(Number(b.dataset.qdel),1);
+      saveCustomSets(); renderEditor();
+    }));
+  document.querySelectorAll("[data-qmove]").forEach(b=>
+    b.addEventListener("click",()=>{
+      const [i,d]=b.dataset.qmove.split("|").map(Number);
+      const qs=activeSet().questions, j=i+d;
+      if(j<0||j>=qs.length) return;
+      [qs[i],qs[j]]=[qs[j],qs[i]];
+      saveCustomSets(); renderEditor();
+    }));
+}
+function openEditor(returnView){
+  editorReturnView=returnView;
+  msg("qEditorMsg","","ok");
+  renderEditor();
+  show("viewQuestionEditor");
+}
+$("editQuestionsSetupBtn").addEventListener("click",()=>openEditor("viewTeacherSetup"));
+$("editQuestionsDemoBtn").addEventListener("click",()=>openEditor("viewDemoSetup"));
+$("editQuestionsRoomBtn").addEventListener("click",()=>openEditor("viewRace"));
+$("qEditorBackBtn").addEventListener("click",async ()=>{
+  saveCustomSets();
+  show(editorReturnView);
+  renderAll();
+  await syncCustomToRoom();
+});
+$("qSetSelect").addEventListener("change",e=>{
+  activeSetIdx=Number(e.target.value)||0;
+  saveCustomSets(); renderEditor();
+});
+$("qSetName").addEventListener("input",e=>{
+  activeSet().name=e.target.value.slice(0,60);
+  saveCustomSets();
+  const sel=$("qSetSelect");
+  if(sel.options[activeSetIdx])
+    sel.options[activeSetIdx].textContent=
+      `${activeSet().name} (${activeSet().questions.length})`;
+});
+$("qNewSetBtn").addEventListener("click",()=>{
+  customSets.push({name:`${t("defaultSetName")} ${customSets.length+1}`,questions:[]});
+  activeSetIdx=customSets.length-1;
+  saveCustomSets(); renderEditor();
+  $("qSetName").focus(); $("qSetName").select();
+});
+$("qDeleteSetBtn").addEventListener("click",()=>{
+  if(!confirm(t("confirmDeleteSet"))) return;
+  customSets.splice(activeSetIdx,1);
+  if(!customSets.length)
+    customSets=[{name:t("defaultSetName")+" 1",questions:[]}];
+  activeSetIdx=Math.min(activeSetIdx,customSets.length-1);
+  saveCustomSets(); renderEditor();
+});
+function addCustomQuestion(){
+  const kana=$("qKanaInput").value.trim();
+  const romaji=$("qRomajiInput").value.trim().toLowerCase();
+  if(!kana||!/^[a-z][a-z-]*$/.test(romaji)){
+    msg("qEditorMsg","⚠️ "+t("badQuestion"),"warn"); return;
+  }
+  if(activeSet().questions.length>=MAX_CUSTOM_QUESTIONS){
+    msg("qEditorMsg","⚠️ "+t("setFull"),"warn"); return;
+  }
+  activeSet().questions.push([kana.slice(0,40),romaji.slice(0,60)]);
+  $("qKanaInput").value=""; $("qRomajiInput").value="";
+  msg("qEditorMsg","","ok");
+  saveCustomSets(); renderEditor();
+  $("qKanaInput").focus();
+}
+$("qAddBtn").addEventListener("click",addCustomQuestion);
+for(const id of ["qKanaInput","qRomajiInput"])
+  $(id).addEventListener("keydown",e=>{
+    if(e.key==="Enter"){ e.preventDefault(); addCustomQuestion(); }
+  });
+$("qExportBtn").addEventListener("click",()=>{
+  const data=JSON.stringify(
+    {name:activeSet().name,questions:activeSet().questions},null,2);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+  a.download="romaji-questions.json";
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$("qImportBtn").addEventListener("click",()=>$("qImportFile").click());
+$("qImportFile").addEventListener("change",async e=>{
+  const file=e.target.files[0]; e.target.value="";
+  if(!file) return;
+  try{
+    const data=JSON.parse(await file.text());
+    const raw=Array.isArray(data)?data:data.questions;
+    if(!Array.isArray(raw)) throw new Error("bad format");
+    const questions=raw.filter(q=>Array.isArray(q)&&q.length>=2)
+      .map(q=>[String(q[0]).trim().slice(0,40),
+               String(q[1]).trim().toLowerCase().slice(0,60)])
+      .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
+      .slice(0,MAX_CUSTOM_QUESTIONS);
+    if(!questions.length) throw new Error("no questions");
+    customSets.push({
+      name:String(data.name||t("defaultSetName")).slice(0,60),questions});
+    activeSetIdx=customSets.length-1;
+    saveCustomSets(); renderEditor();
+    msg("qEditorMsg","✅ "+t("importOk"),"ok");
+  }catch(err){ msg("qEditorMsg","⚠️ "+t("importError"),"err"); }
+});
+/* If the teacher edits questions while a room is in the lobby,
+   push the updated set into the room so students get it. */
+async function syncCustomToRoom(){
+  if(state.mode!=="teacher"||!fb.db||!state.room) return;
+  if(state.room.source!=="custom") return;
+  if(state.room.status==="racing"||state.room.status==="countdown") return;
+  if(!activeSet().questions.length) return;
+  const {ref,update}=fb.fns;
+  try{
+    await update(ref(fb.db,`rooms/${state.roomCode}`),{
+      questionsJson:JSON.stringify(activeSet().questions),
+      count:activeSet().questions.length
+    });
+  }catch(e){ fbError(e,"raceMsg"); }
+}
+loadCustomSets();
+for(const [srcId,levelId,countId,orderId] of
+    [["tSource","tLevel","tCount","tOrder"],["dSource","dLevel","dCount","dOrder"]]){
+  const sync=()=>{
+    const custom=$(srcId).value==="custom";
+    $(levelId).disabled=custom; $(countId).disabled=custom;
+  };
+  $(srcId).addEventListener("change",()=>{
+    sync();
+    /* teacher's own set: sequential by default; built-in levels: random */
+    $(orderId).value=$(srcId).value==="custom"?"sequential":"random";
+  });
+  sync();
+}
+
+/* ================= Typing engine ================= */
+function shuffled(list,seed){
+  const out=[...list], rnd=mulberry32(seed);
+  for(let i=out.length-1;i>0;i--){
+    const j=Math.floor(rnd()*(i+1)); [out[i],out[j]]=[out[j],out[i]];
+  }
+  return out;
+}
+function setupRaceLocal(resumeQIndex){
+  const sequential = state.room.order==="sequential";
+  if(state.room.source==="custom" && state.room.questionsJson){
+    try{
+      const parsed=JSON.parse(state.room.questionsJson);
+      state.questions=(Array.isArray(parsed)?parsed:[])
+        .filter(q=>Array.isArray(q)&&q.length>=2)
+        .map(q=>[String(q[0]),String(q[1]).toLowerCase()])
+        .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
+        .slice(0,MAX_CUSTOM_QUESTIONS);
+    }catch(e){ state.questions=[]; }
+    if(!state.questions.length)
+      state.questions=pickQuestions(1,state.room.count||10,state.room.seed);
+    else if(!sequential)
+      state.questions=shuffled(state.questions,state.room.seed);
+  } else if(sequential) {
+    const pool=QUESTIONS[state.room.level]||QUESTIONS[1];
+    state.questions=[];
+    while(state.questions.length<(state.room.count||10))
+      state.questions.push(pool[state.questions.length%pool.length]);
+  } else {
+    state.questions = pickQuestions(state.room.level, state.room.count, state.room.seed);
+  }
+  state.totalChars = state.questions.reduce((s,q)=>s+q[1].length,0) || 1;
+  state.qIndex = Math.min(resumeQIndex||0, state.questions.length);
+  state.typed = "";
+  state.correctChars = state.questions.slice(0,state.qIndex)
+    .reduce((s,q)=>s+q[1].length,0);
+  state.mistakes = 0;
+  state.finished = state.qIndex >= state.questions.length;
+  state.finishMs = null;
+  state.variants = state.finished ? [] : variantsOf(state.questions[state.qIndex][1]);
+}
+function myProgress(){
+  if(state.finished) return 1;
+  const doneCanon = state.questions.slice(0,state.qIndex)
+    .reduce((s,q)=>s+q[1].length,0);
+  const cur = state.questions[state.qIndex];
+  const curPart = cur ? Math.min(state.typed.length, cur[1].length) : 0;
+  return Math.min(0.999, (doneCanon+curPart)/state.totalChars);
+}
+function syncMyPlayer(force){
+  if(state.myId==null) return;
+  const entry = {
+    progress: Math.round(myProgress()*1000)/1000,
+    qIndex: state.qIndex,
+    correctChars: state.correctChars,
+    mistakes: state.mistakes,
+    finishMs: state.finishMs,
+    online: true
+  };
+  if(state.mode==="demo"){
+    Object.assign(state.players[state.myId], entry);
+    renderTracks(); renderResults();
+    return;
+  }
+  if(state.mode!=="student" || !fb.db) return;
+  Object.assign(state.players[state.myId]||{}, entry);
+  const now=Date.now();
+  if(!force && now-state.lastSync<300) return;
+  state.lastSync=now;
+  const {ref, update} = fb.fns;
+  const payload={...entry, updatedAt: Math.round(serverNow())};
+  if(payload.finishMs==null) delete payload.finishMs;
+  update(ref(fb.db, `rooms/${state.roomCode}/players/${state.myId}`), payload)
+    .catch(()=>{});
+}
+function handleKey(key){
+  if(racePhase()!=="racing" || state.finished) return;
+  if(key==="Backspace"){
+    if(state.typed.length){ state.typed=state.typed.slice(0,-1);
+      state.correctChars=Math.max(0,state.correctChars-1); }
+    renderQuestion(); return;
+  }
+  if(!/^[a-z-]$/.test(key)) return;
+  const cand = state.typed + key;
+  if(state.variants.some(v=>v.startsWith(cand))){
+    state.typed=cand; state.correctChars++;
+    if(state.variants.includes(cand)){
+      state.qIndex++; state.typed="";
+      if(state.qIndex>=state.questions.length){
+        state.finished=true;
+        state.finishMs=Math.max(0, Math.round(serverNow()-(state.room.startAt||serverNow())));
+        state.variants=[];
+        syncMyPlayer(true);
+      } else {
+        state.variants=variantsOf(state.questions[state.qIndex][1]);
+        syncMyPlayer(true);
+      }
+    } else syncMyPlayer(false);
+  } else {
+    state.mistakes++;
+    const card=$("qCard");
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    syncMyPlayer(false);
+  }
+  renderQuestion(); renderTracks();
+}
+document.addEventListener("keydown", e=>{
+  if($("viewRace").classList.contains("hidden")) return;
+  if(state.mode!=="student" && state.mode!=="demo") return;
+  if(e.metaKey||e.ctrlKey||e.altKey) return;
+  const key = e.key.length===1 ? e.key.toLowerCase() : e.key;
+  if(key==="Backspace" || /^[a-z-]$/.test(key)){
+    e.preventDefault(); handleKey(key);
+    $("typeInput").value = state.typed;
+  }
+});
+$("qCard").addEventListener("click", ()=> $("typeInput").focus());
+$("typeInput").addEventListener("input", e=>{
+  const v=e.target.value.toLowerCase();
+  if(v.length>state.typed.length){
+    for(const ch of v.slice(state.typed.length)) handleKey(ch);
+  } else if(v.length<state.typed.length){
+    handleKey("Backspace");
+  }
+  e.target.value=state.typed;
+});
+
+/* tick: countdown, timer, teacher auto-transitions */
+function startTick(){
+  stopTick();
+  state.tickTimer=setInterval(()=>{
+    if($("viewRace").classList.contains("hidden")) return;
+    renderQuestion();
+    if(state.mode==="teacher" && fb.db && state.room){
+      const r=state.room;
+      const {ref, update}=fb.fns;
+      if(r.status==="countdown" && serverNow()>=(r.startAt||0)){
+        update(ref(fb.db,`rooms/${state.roomCode}`),{status:"racing"}).catch(()=>{});
+      } else if(r.status==="racing"){
+        const ps=Object.values(state.players);
+        if(ps.length>0 && ps.every(p=>p.finishMs!=null)){
+          update(ref(fb.db,`rooms/${state.roomCode}`),{status:"finished"}).catch(()=>{});
+        }
+      }
+    }
+  },120);
+}
+function stopTick(){ if(state.tickTimer) clearInterval(state.tickTimer); state.tickTimer=null; }
+
+/* ================= Demo (no Firebase) ================= */
+$("demoStartBtn").addEventListener("click", ()=>{
+  const myId=Math.min(40,Math.max(1,Number($("dId").value)||1));
+  const level=Number($("dLevel").value);
+  const source=$("dSource").value;
+  if(source==="custom"&&!activeSet().questions.length){
+    openEditor("viewDemoSetup");
+    msg("qEditorMsg","⚠️ "+t("emptySet"),"warn");
+    return;
+  }
+  const count=source==="custom"
+    ? activeSet().questions.length : Number($("dCount").value);
+  state.mode="demo"; state.myId=myId; state.roomCode=null;
+  state.room={status:"countdown",level,count,source,order:$("dOrder").value,
+    questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
+    seed:Math.floor(Math.random()*1e9),startAt:Date.now()+3000};
+  setupRaceLocal(0);
+  state.players={};
+  const baseSpeed={1:[0.8,2.0],2:[0.9,2.4],3:[1.0,2.8]}[level];
+  state.demoBots={};
+  for(let id=1;id<=40;id++){
+    state.players[id]={progress:0,qIndex:0,correctChars:0,mistakes:0,finishMs:null,online:true};
+    if(id!==myId){
+      state.demoBots[id]={
+        cps: baseSpeed[0]+Math.random()*(baseSpeed[1]-baseSpeed[0]),
+        mistakes: Math.floor(Math.random()*9)
+      };
+    }
+  }
+  show("viewRace"); renderAll(); startTick();
+  setTimeout(()=>$("typeInput").focus(),50);
+  let last=Date.now();
+  clearInterval(state.demoTimer);
+  state.demoTimer=setInterval(()=>{
+    const now=Date.now(), dt=(now-last)/1000; last=now;
+    if(now<state.room.startAt) return;
+    if(state.room.status==="countdown"){ state.room.status="racing"; renderRoomHead(); }
+    let allDone=true;
+    for(const [idStr,bot] of Object.entries(state.demoBots)){
+      const p=state.players[idStr];
+      if(p.finishMs!=null) continue;
+      allDone=false;
+      const jitter=0.55+Math.random()*0.9;
+      p.progress=Math.min(1,(p.progress||0)+bot.cps*jitter*dt/state.totalChars);
+      p.correctChars=Math.round(p.progress*state.totalChars);
+      p.mistakes=bot.mistakes;
+      p.qIndex=Math.min(state.questions.length,
+        Math.floor(p.progress*state.questions.length));
+      if(p.progress>=1){
+        p.progress=1; p.finishMs=Math.round(now-state.room.startAt);
+      }
+    }
+    const me=state.players[state.myId];
+    if(me.finishMs==null) allDone=false;
+    if(allDone){
+      state.room.status="finished";
+      clearInterval(state.demoTimer);
+      renderAll();
+    } else { renderTracks(); renderResults(); }
+  },200);
+});
+
+/* ================= Firebase ================= */
+const fb={app:null,auth:null,db:null,uid:null,fns:null,unsub:null};
+async function initFirebase(){
+  if(fb.db) return true;
+  if(!firebaseReady()) return false;
+  const V="12.11.0", base=`https://www.gstatic.com/firebasejs/${V}/`;
+  const [appM,authM,dbM]=await Promise.all([
+    import(base+"firebase-app.js"),
+    import(base+"firebase-auth.js"),
+    import(base+"firebase-database.js")
+  ]);
+  fb.fns={...dbM};
+  fb.app=appM.initializeApp(firebaseConfig);
+  fb.auth=authM.getAuth(fb.app);
+  fb.db=dbM.getDatabase(fb.app);
+  const cred=await authM.signInAnonymously(fb.auth);
+  fb.uid=cred.user.uid;
+  dbM.onValue(dbM.ref(fb.db,".info/serverTimeOffset"), snap=>{
+    state.serverOffset=snap.val()||0;
+  });
+  return true;
+}
+function fbError(e, elId){
+  const code=(e&&e.code)||"";
+  if(code.includes("operation-not-allowed")||code.includes("admin-restricted"))
+    msg(elId,"⚠️ "+t("authError"),"err");
+  else msg(elId,"⚠️ "+t("error")+(code?` (${code})`:""),"err");
+}
+const CODE_CHARS="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function newRoomCode(){
+  let s=""; for(let i=0;i<6;i++) s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)];
+  return s;
+}
+let lastRaceKey="";
+function listenRoom(){
+  const {ref,onValue}=fb.fns;
+  if(fb.unsub) fb.unsub();
+  fb.unsub=onValue(ref(fb.db,`rooms/${state.roomCode}`), snap=>{
+    const data=snap.val();
+    if(!data){ return; }
+    const {players,...room}=data;
+    state.room=room;
+    state.players=players||{};
+    if(state.mode==="student" && state.myId!=null &&
+       !state.players[state.myId]){
+      if(fb.unsub){ fb.unsub(); fb.unsub=null; }
+      stopTick(); state.mode=null; state.myId=null;
+      show("viewStudentJoin");
+      msg("studentJoinMsg","⚠️ "+t("removedByTeacher"),"warn");
+      return;
+    }
+    /* student: (re)build local race when a new race starts */
+    if(state.mode==="student"){
+      const key=`${room.seed}|${room.startAt||0}|${room.level}|${room.count}|${room.source||""}|${room.order||""}|${room.questionsJson||""}`;
+      if(key!==lastRaceKey){
+        lastRaceKey=key;
+        const mine=state.players[state.myId]||{};
+        const resume=(room.status==="racing"||room.status==="countdown")
+          ? (mine.qIndex||0) : 0;
+        setupRaceLocal(resume);
+        state.mistakes=mine.mistakes||0;
+        if(mine.finishMs!=null && room.status!=="lobby"){
+          state.finished=true; state.finishMs=mine.finishMs;
+        }
+      }
+    }
+    renderAll();
+  });
+}
+function enterRaceView(){
+  show("viewRace"); renderAll(); startTick();
+  setTimeout(()=>$("typeInput").focus(),50);
+}
+
+/* ---- teacher ---- */
+$("createRoomBtn").addEventListener("click", async ()=>{
+  const source=$("tSource").value;
+  if(source==="custom"&&!activeSet().questions.length){
+    openEditor("viewTeacherSetup");
+    msg("qEditorMsg","⚠️ "+t("emptySet"),"warn");
+    return;
+  }
+  if(!firebaseReady()){ msg("teacherSetupMsg","⚠️ "+t("noConfig"),"warn"); return; }
+  msg("teacherSetupMsg",t("connecting"),"ok");
+  try{
+    await initFirebase();
+    const {ref,set,get}=fb.fns;
+    let code=newRoomCode();
+    for(let i=0;i<5;i++){
+      const snap=await get(ref(fb.db,`rooms/${code}`));
+      if(!snap.exists()) break;
+      code=newRoomCode();
+    }
+    state.mode="teacher"; state.myId=null; state.roomCode=code;
+    state.players={};
+    state.room={status:"lobby",level:Number($("tLevel").value),
+      count:source==="custom"?activeSet().questions.length:Number($("tCount").value),
+      source,order:$("tOrder").value,
+      questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
+      seed:Math.floor(Math.random()*1e9),
+      startAt:0,hostUid:fb.uid,createdAt:Math.round(serverNow())};
+    await set(ref(fb.db,`rooms/${code}`),state.room);
+    localStorage.setItem("romajiRaceTeacherRoom",code);
+    msg("teacherSetupMsg","","ok");
+    listenRoom(); enterRaceView();
+  }catch(e){ fbError(e,"teacherSetupMsg"); }
+});
+async function resumeTeacherRoom(){
+  const code=localStorage.getItem("romajiRaceTeacherRoom");
+  if(!code||!firebaseReady()) return false;
+  try{
+    await initFirebase();
+    const {ref,get}=fb.fns;
+    const snap=await get(ref(fb.db,`rooms/${code}`));
+    if(!snap.exists()||snap.val().hostUid!==fb.uid) return false;
+    state.mode="teacher"; state.myId=null; state.roomCode=code;
+    listenRoom(); enterRaceView();
+    return true;
+  }catch(e){ return false; }
+}
+$("modeTeacher").addEventListener("click", async ()=>{
+  if(await resumeTeacherRoom()) return;
+  show("viewTeacherSetup");
+});
+function resetPlayersPayload(payload){
+  for(const id of Object.keys(state.players)){
+    payload[`players/${id}/progress`]=0;
+    payload[`players/${id}/qIndex`]=0;
+    payload[`players/${id}/correctChars`]=0;
+    payload[`players/${id}/mistakes`]=0;
+    payload[`players/${id}/finishMs`]=null;
+  }
+  return payload;
+}
+$("startRaceBtn").addEventListener("click", async ()=>{
+  if(state.mode!=="teacher"||!fb.db) return;
+  const {ref,update}=fb.fns;
+  const payload=resetPlayersPayload({
+    status:"countdown",
+    seed:Math.floor(Math.random()*1e9),
+    startAt:Math.round(serverNow()+4000)
+  });
+  try{ await update(ref(fb.db,`rooms/${state.roomCode}`),payload); }
+  catch(e){ fbError(e,"raceMsg"); }
+});
+$("resetRaceBtn").addEventListener("click", async ()=>{
+  if(state.mode!=="teacher"||!fb.db) return;
+  const {ref,update}=fb.fns;
+  const payload=resetPlayersPayload({
+    status:"lobby",seed:Math.floor(Math.random()*1e9),startAt:0
+  });
+  try{ await update(ref(fb.db,`rooms/${state.roomCode}`),payload); }
+  catch(e){ fbError(e,"raceMsg"); }
+});
+$("endRaceBtn").addEventListener("click", async ()=>{
+  if(state.mode!=="teacher"||!fb.db) return;
+  const {ref,update}=fb.fns;
+  try{ await update(ref(fb.db,`rooms/${state.roomCode}`),{status:"finished"}); }
+  catch(e){ fbError(e,"raceMsg"); }
+});
+$("rOrder").addEventListener("change", async e=>{
+  if(state.mode!=="teacher"||!fb.db) return;
+  const {ref,update}=fb.fns;
+  try{
+    await update(ref(fb.db,`rooms/${state.roomCode}`),
+      {order:e.target.value,seed:Math.floor(Math.random()*1e9)});
+  }catch(err){ fbError(err,"raceMsg"); }
+});
+for(const [elId,field] of [["rLevel","level"],["rCount","count"]]){
+  $(elId).addEventListener("change", async e=>{
+    if(state.mode!=="teacher"||!fb.db) return;
+    const {ref,update}=fb.fns;
+    try{
+      await update(ref(fb.db,`rooms/${state.roomCode}`),
+        {[field]:Number(e.target.value),seed:Math.floor(Math.random()*1e9)});
+    }catch(err){ fbError(err,"raceMsg"); }
+  });
+}
+$("rSource").addEventListener("change", async e=>{
+  if(state.mode!=="teacher"||!fb.db) return;
+  const source=e.target.value;
+  if(source==="custom"&&!activeSet().questions.length){
+    e.target.value="builtin";
+    openEditor("viewRace");
+    msg("qEditorMsg","⚠️ "+t("emptySet"),"warn");
+    return;
+  }
+  const {ref,update}=fb.fns;
+  try{
+    await update(ref(fb.db,`rooms/${state.roomCode}`),{
+      source,
+      questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
+      count:source==="custom"?activeSet().questions.length:Number($("rCount").value),
+      seed:Math.floor(Math.random()*1e9)
+    });
+  }catch(err){ fbError(err,"raceMsg"); }
+});
+$("csvBtn").addEventListener("click", ()=>{
+  const rows=[["place","id","time_sec","accuracy_pct","mistakes","finished"]];
+  rankedPlayers().forEach((p,i)=>rows.push([
+    i+1,p.id,p.finishMs!=null?(p.finishMs/1000).toFixed(1):"",
+    accuracyOf(p),p.mistakes||0,p.finishMs!=null?"yes":"no"]));
+  const csv="\ufeff"+rows.map(r=>r.join(",")).join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download=`romaji-race-${state.roomCode||"demo"}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$("removeIdBtn").addEventListener("click", async ()=>{
+  if(state.mode!=="teacher"||!fb.db) return;
+  const v=prompt(t("enterIdToRemove"));
+  const id=Number(v);
+  if(!(id>=1&&id<=40)) return;
+  const {ref,remove}=fb.fns;
+  try{ await remove(ref(fb.db,`rooms/${state.roomCode}/players/${id}`)); }
+  catch(e){ fbError(e,"raceMsg"); }
+});
+$("copyLinkBtn").addEventListener("click", async ()=>{
+  const url=`${location.origin}${location.pathname}?room=${state.roomCode}`;
+  try{ await navigator.clipboard.writeText(url); msg("raceMsg","✅ "+t("copied")+" "+url,"ok"); }
+  catch(e){ msg("raceMsg",url,"ok"); }
+});
+
+/* ---- student ---- */
+$("joinBtn").addEventListener("click", async ()=>{
+  const code=$("sCode").value.trim().toUpperCase();
+  const id=Number($("sId").value);
+  if(!/^[A-Z0-9]{6}$/.test(code)||!(id>=1&&id<=40)){
+    msg("studentJoinMsg","⚠️ "+t("enterCodeId"),"warn"); return;
+  }
+  if(!firebaseReady()){ msg("studentJoinMsg","⚠️ "+t("noConfig"),"warn"); return; }
+  msg("studentJoinMsg",t("connecting"),"ok");
+  try{
+    await initFirebase();
+    const {ref,get,runTransaction,onDisconnect,update}=fb.fns;
+    const roomSnap=await get(ref(fb.db,`rooms/${code}`));
+    if(!roomSnap.exists()){
+      msg("studentJoinMsg","⚠️ "+t("roomNotFound"),"err"); return;
+    }
+    const playerRef=ref(fb.db,`rooms/${code}/players/${id}`);
+    const result=await runTransaction(playerRef, cur=>{
+      if(cur && cur.uid && cur.uid!==fb.uid) return; /* abort: ID taken */
+      return {
+        uid:fb.uid, online:true,
+        progress:cur?.progress||0, qIndex:cur?.qIndex||0,
+        correctChars:cur?.correctChars||0, mistakes:cur?.mistakes||0,
+        ...(cur?.finishMs!=null?{finishMs:cur.finishMs}:{}),
+        joinedAt:cur?.joinedAt||Math.round(serverNow()),
+        updatedAt:Math.round(serverNow())
+      };
+    });
+    if(!result.committed){
+      msg("studentJoinMsg","⚠️ "+t("idTaken"),"err"); return;
+    }
+    onDisconnect(playerRef).update({online:false});
+    state.mode="student"; state.myId=id; state.roomCode=code;
+    lastRaceKey="";
+    localStorage.setItem("romajiRaceCode",code);
+    localStorage.setItem("romajiRaceId",String(id));
+    msg("studentJoinMsg","","ok");
+    listenRoom(); enterRaceView();
+  }catch(e){ fbError(e,"studentJoinMsg"); }
+});
+$("leaveBtn").addEventListener("click", async ()=>{
+  clearInterval(state.demoTimer); stopTick();
+  if(fb.unsub){ fb.unsub(); fb.unsub=null; }
+  if(state.mode==="student"&&fb.db){
+    const {ref,update}=fb.fns;
+    try{ await update(ref(fb.db,`rooms/${state.roomCode}/players/${state.myId}`),
+      {online:false}); }catch(e){}
+  }
+  state.mode=null; state.room=null; state.players={}; state.myId=null;
+  show("viewHome");
+});
+
+/* ================= Init ================= */
+(function init(){
+  const params=new URLSearchParams(location.search);
+  const roomParam=(params.get("room")||"").toUpperCase();
+  const savedCode=localStorage.getItem("romajiRaceCode");
+  const savedId=localStorage.getItem("romajiRaceId");
+  if(roomParam) $("sCode").value=roomParam;
+  else if(savedCode) $("sCode").value=savedCode;
+  if(savedId) $("sId").value=savedId;
+  applyLang();
+  if(roomParam) show("viewStudentJoin");
+})();
+</script>
+</body>
+</html>

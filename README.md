@@ -1,0 +1,115 @@
+# ローマ字レース / Wyścig romaji
+
+Wyścig pisania romaji dla maksymalnie 40 uczniów jednocześnie.
+Strona działa na GitHub Pages, a pozycje uczniów synchronizuje
+Firebase Realtime Database.
+
+- Nauczyciel tworzy wyścig i dostaje 6-znakowy kod.
+- Uczeń wpisuje kod i swoje ID (1–40).
+- Wszyscy dostają te same pytania, startują po odliczaniu,
+  a samochody przesuwają się na torach na żywo.
+- Na końcu jest podium, tabela wyników i pobieranie CSV.
+- Poziomy: 1 łatwy (52 słowa), 2 średni (52 słowa),
+  3 trudny (30 zdań). Liczba pytań: 5 / 10 / 15 / 20.
+- Nauczyciel może też utworzyć własne zestawy pytań
+  (kana + romaji, maks. 20 pytań w zestawie, wiele zestawów,
+  zapis w przeglądarce, eksport/import do pliku JSON).
+  Pytania nauczyciela trafiają do pokoju wyścigu, więc uczniowie
+  dostają dokładnie ten zestaw.
+- Kolejność pytań do wyboru przez nauczyciela: **po kolei**
+  (w kolejności ustawionej w edytorze) albo **losowo**
+  (ta sama losowa kolejność dla wszystkich uczniów w wyścigu;
+  przy kolejnym wyścigu losowanie jest nowe).
+- Przyjmowane są różne poprawne zapisy romaji, np.
+  し = `shi`/`si`, ち = `chi`/`ti`, つ = `tsu`/`tu`,
+  ふ = `fu`/`hu`, じ = `ji`/`zi`, しゃ = `sha`/`sya`,
+  `gakkou`/`gakkoo`, `sensei`/`sensee`, `kanji`/`kannji`,
+  `shinbun`/`shimbun`, `puuru`/`pu-ru`.
+- Tryb „れんしゅう / Trening" działa bez Firebase:
+  wyścig z 39 komputerami.
+
+## Konfiguracja Firebase (jednorazowo, ok. 10 minut)
+
+1. Wejdź na https://console.firebase.google.com i zaloguj się
+   kontem Google.
+2. **Add project** → nazwa np. `romaji-race` → Google Analytics
+   możesz wyłączyć → **Create project**.
+3. Po lewej: **Build → Realtime Database → Create database**.
+   - Lokalizacja: `asia-southeast1` (Singapur, najbliżej Japonii).
+   - Start in **locked mode** → **Enable**.
+4. Zakładka **Rules** w Realtime Database: usuń całą zawartość,
+   wklej zawartość pliku `database.rules.json` i kliknij **Publish**.
+5. Po lewej: **Build → Authentication → Get started →
+   Sign-in method → Anonymous → Enable → Save**.
+   (Uczniowie nie zakładają kont — logowanie anonimowe służy tylko
+   temu, żeby każdy mógł zmieniać wyłącznie własny tor.)
+6. Koło zębate (Project settings) → **Your apps** → ikona `</>` (Web)
+   → nazwa np. `romaji-race` → **Register app**.
+   Firebase pokaże obiekt `firebaseConfig`.
+7. W pliku `index.html`, na górze skryptu, wklej ten obiekt
+   w miejsce pustego `firebaseConfig`. Ważne: pole `databaseURL`
+   nie może być puste — jeśli go brakuje, utwórz najpierw bazę
+   z kroku 3 i odśwież stronę ustawień aplikacji.
+
+`firebaseConfig` nie jest hasłem — to publiczne dane identyfikujące
+projekt i normalnie znajdują się w kodzie strony. Dostęp do bazy
+pilnują reguły z kroku 4. Nigdy nie wklejaj do strony klucza
+service account ani hasła do konta Google.
+
+Alternatywnie: prześlij `firebaseConfig` do Zorro, a wstawi go
+do pliku i przetestuje połączenie.
+
+## Publikacja na GitHub Pages
+
+1. Utwórz nowe repozytorium, np. `romaji-race` (publiczne).
+2. Wgraj do niego `index.html` (opcjonalnie też `README.md`
+   i `database.rules.json` — nie są potrzebne do działania strony).
+3. **Settings → Pages → Build and deployment**:
+   Source: `Deploy from a branch`, Branch: `main`, folder `/ (root)`
+   → **Save**.
+4. Po chwili strona będzie pod adresem
+   `https://dariuszt007.github.io/romaji-race/`.
+
+## Użycie na lekcji
+
+1. Nauczyciel otwiera stronę → **先生 / Nauczyciel** →
+   wybiera gotowy poziom albo własne pytania
+   (przycisk **✏️ もんだいを つくる** otwiera edytor zestawów),
+   kolejność **po kolei / losowo** i liczbę pytań →
+   **レースを つくる**.
+   Pokazuje się kod wyścigu, np. `K7PX2A`.
+   Przycisk „リンクを コピー" kopiuje link z kodem dla uczniów.
+2. Uczeń otwiera stronę (lub link) → **児童 / Uczeń** →
+   wpisuje kod i swoje ID 1–40 → **はいる**.
+   To samo ID na drugim urządzeniu zostanie odrzucone;
+   nauczyciel może zwolnić ID przyciskiem „IDを けす".
+3. Gdy wszyscy są w poczekalni, nauczyciel naciska
+   **レース スタート！** — odliczanie 4 sekundy i wyścig rusza
+   dla wszystkich jednocześnie, z tymi samymi pytaniami.
+4. Po wyścigu: podium i wyniki. Nauczyciel może pobrać **CSV**,
+   zmienić poziom, liczbę pytań, zestaw własnych pytań
+   i kolejność (po kolei/losowo), a potem nacisnąć **もういちど**
+   (nowy wyścig w tym samym pokoju, uczniowie nie muszą
+   dołączać od nowa) albo **おわる**, żeby zakończyć wcześniej.
+5. Jeśli nauczyciel odświeży stronę, wróci do swojego pokoju
+   automatycznie (ten sam komputer i przeglądarka).
+
+W bazie zapisywane są tylko numery ID, postęp, błędy i czasy —
+żadnych nazwisk ani danych osobowych uczniów.
+
+## Limity darmowego planu Firebase
+
+Plan Spark pozwala na 100 jednoczesnych połączeń, więc klasa
+40 uczniów + nauczyciel mieści się z zapasem. Dane wyścigu są
+bardzo małe, więc limity transferu też nie będą problemem.
+
+## Problemy
+
+- **„Firebase nie jest skonfigurowany"** — pusty `firebaseConfig`
+  albo puste `databaseURL` w `index.html`.
+- **Błąd logowania anonimowego** — nie włączono Anonymous
+  w Authentication (krok 5).
+- **PERMISSION_DENIED** — reguły z `database.rules.json`
+  nie zostały opublikowane (krok 4).
+- **„To ID jest już zajęte"** — uczeń dołączył wcześniej z innego
+  urządzenia; nauczyciel zwalnia ID przyciskiem „IDを けす".
