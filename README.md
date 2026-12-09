@@ -35,8 +35,6 @@ Firebase Realtime Database.
   ふ = `fu`/`hu`, じ = `ji`/`zi`, しゃ = `sha`/`sya`,
   `gakkou`/`gakkoo`, `sensei`/`sensee`, `kanji`/`kannji`,
   `shinbun`/`shimbun`, `puuru`/`pu-ru`.
-- Tryb „れんしゅう / Trening" działa bez Firebase:
-  wyścig z 39 komputerami.
 
 ## Konfiguracja Firebase (jednorazowo, ok. 10 minut)
 

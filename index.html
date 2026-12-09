@@ -153,11 +153,6 @@
         <h2 data-i18n="student">児童</h2>
         <p data-i18n="studentDesc">コードと IDで はいる</p>
       </div>
-      <div class="mode" id="modeDemo" role="button" tabindex="0">
-        <div class="ico">🏎️</div>
-        <h2 data-i18n="demo">れんしゅう</h2>
-        <p data-i18n="demoDesc">コンピュータと レース</p>
-      </div>
     </div>
   </section>
 
@@ -234,64 +229,6 @@
       <button class="ghostbtn" data-back type="button" data-i18n="back">もどる</button>
     </div>
     <div id="studentJoinMsg"></div>
-  </section>
-
-  <!-- ===== DEMO SETUP ===== -->
-  <section id="viewDemoSetup" class="card hidden">
-    <h2 data-i18n="demoSetup">れんしゅうレース</h2>
-    <div class="row">
-      <div>
-        <label class="f" data-i18n="qSource">もんだいの しゅるい</label>
-        <select id="dSource">
-          <option value="builtin" data-i18n="sourceBuiltin">よういされた レベル</option>
-          <option value="custom" data-i18n="sourceCustom">わたしの もんだい</option>
-        </select>
-      </div>
-      <div>
-        <label class="f">&nbsp;</label>
-        <button class="ghostbtn" id="editQuestionsDemoBtn" type="button"
-          data-i18n="editQuestions">✏️ もんだいを つくる</button>
-      </div>
-    </div>
-    <div class="row">
-      <div>
-        <label class="f" data-i18n="studentId">ID（1〜40）</label>
-        <input type="number" id="dId" min="1" max="40" inputmode="numeric" value="1">
-      </div>
-      <div>
-        <label class="f" data-i18n="level">レベル</label>
-        <select id="dLevel">
-          <option value="1" data-i18n="level1">1 やさしい</option>
-          <option value="2" data-i18n="level2">2 ふつう</option>
-          <option value="3" data-i18n="level3">3 むずかしい</option>
-        </select>
-      </div>
-      <div>
-        <label class="f" data-i18n="qCount">もんだい数</label>
-        <select id="dCount">
-          <option value="5">5</option>
-          <option value="10" selected>10</option>
-          <option value="15">15</option>
-          <option value="20">20</option>
-        </select>
-      </div>
-      <div>
-        <label class="f" data-i18n="orderLabel">じゅんばん</label>
-        <select id="dOrder">
-          <option value="sequential" data-i18n="orderSequential">じゅんばんどおり</option>
-          <option value="random" selected data-i18n="orderRandom">ランダム</option>
-        </select>
-      </div>
-      <div>
-        <label class="f" data-i18n="playersLabel">参加人数（2〜40）</label>
-        <input type="number" id="dPlayers" min="2" max="40" value="40" inputmode="numeric">
-      </div>
-    </div>
-    <div id="demoSetupMsg"></div>
-    <div class="btnrow">
-      <button class="bigbtn green" id="demoStartBtn" type="button" data-i18n="start">スタート</button>
-      <button class="ghostbtn" data-back type="button" data-i18n="back">もどる</button>
-    </div>
   </section>
 
   <!-- ===== QUESTION EDITOR (teacher) ===== -->
@@ -441,7 +378,7 @@
 /* ============================================================
    ★ Firebase の設定 ★
    Firebase コンソールで表示される firebaseConfig をここに貼ってください。
-   （README.md の手順を参照。空のままだと「れんしゅう」だけ動きます）
+   （README.md の手順を参照）
    ============================================================ */
 const firebaseConfig = {
   apiKey: "",
@@ -459,19 +396,17 @@ const I18N = {
     title:"ローマ字レース", subtitle:"みんなで ローマ字タイピング きょうそう！",
     teacher:"先生", teacherDesc:"レースを つくる",
     student:"児童", studentDesc:"コードと IDで はいる",
-    demo:"れんしゅう", demoDesc:"コンピュータと レース",
     teacherSetup:"先生：レースを つくる", level:"レベル",
     level1:"1 やさしい", level2:"2 ふつう", level3:"3 むずかしい",
     qCount:"もんだい数", createRoom:"レースを つくる", back:"もどる",
     studentJoin:"児童：レースに はいる", roomCode:"レースコード",
     studentId:"ID（1〜40）", join:"はいる",
-    demoSetup:"れんしゅうレース", start:"スタート",
     startRace:"レース スタート！", resetRace:"もういちど", endRace:"おわる",
     copyLink:"リンクを コピー", leave:"でる",
     results:"けっか", place:"じゅんい", time:"タイム",
     accuracy:"せいかくさ", mistakes:"ミス",
     footer:"ローマ字レース — 40人まで いっしょに きょうそうできます",
-    noConfig:"Firebase が まだ せっていされていません。「れんしゅう」だけ あそべます。",
+    noConfig:"Firebase が まだ せっていされていません。先生が せっていしてから あそべます。",
     joined:"はいった人", waiting:"先生の スタートを まっています…",
     getReady:"ようい…", go:"スタート！", finished:"ゴール！",
     question:"もんだい", rank:"いま", placeSuffix:"い",
@@ -479,7 +414,7 @@ const I18N = {
     roomNotFound:"その コードの レースは ありません。",
     enterCodeId:"コードと ID（1〜40）を いれてください。",
     connecting:"つないでいます…", copied:"コピーしました！",
-    you:"あなた", demoNote:"れんしゅう",
+    you:"あなた",
     allFinished:"みんな ゴールしました！", raceEnded:"レースが おわりました",
     levelLabel:"レベル", countLabel:"もんだい", statusLobby:"まちあわせ中",
     statusRacing:"レース中", statusFinished:"おわり",
@@ -514,19 +449,17 @@ const I18N = {
     title:"Wyścig romaji", subtitle:"Konkurs pisania romaji dla całej klasy!",
     teacher:"Nauczyciel", teacherDesc:"Tworzy wyścig",
     student:"Uczeń", studentDesc:"Wchodzi kodem i ID",
-    demo:"Trening", demoDesc:"Wyścig z komputerem",
     teacherSetup:"Nauczyciel: utwórz wyścig", level:"Poziom",
     level1:"1 łatwy", level2:"2 średni", level3:"3 trudny",
     qCount:"Liczba pytań", createRoom:"Utwórz wyścig", back:"Wróć",
     studentJoin:"Uczeń: dołącz do wyścigu", roomCode:"Kod wyścigu",
     studentId:"ID (1–40)", join:"Dołącz",
-    demoSetup:"Wyścig treningowy", start:"Start",
     startRace:"Start wyścigu!", resetRace:"Jeszcze raz", endRace:"Zakończ",
     copyLink:"Kopiuj link", leave:"Wyjdź",
     results:"Wyniki", place:"Miejsce", time:"Czas",
     accuracy:"Dokładność", mistakes:"Błędy",
     footer:"Wyścig romaji — do 40 uczniów jednocześnie",
-    noConfig:"Firebase nie jest jeszcze skonfigurowany. Działa tylko trening.",
+    noConfig:"Firebase nie jest jeszcze skonfigurowany. Wyścig ruszy po konfiguracji przez nauczyciela.",
     joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",
     getReady:"Przygotuj się…", go:"START!", finished:"META!",
     question:"Pytanie", rank:"Teraz", placeSuffix:". miejsce",
@@ -534,7 +467,7 @@ const I18N = {
     roomNotFound:"Nie ma wyścigu o tym kodzie.",
     enterCodeId:"Wpisz kod i ID (1–40).",
     connecting:"Łączenie…", copied:"Skopiowano!",
-    you:"Ty", demoNote:"Trening",
+    you:"Ty",
     allFinished:"Wszyscy na mecie!", raceEnded:"Wyścig zakończony",
     levelLabel:"Poziom", countLabel:"Pytań", statusLobby:"Poczekalnia",
     statusRacing:"Wyścig trwa", statusFinished:"Koniec",
@@ -730,15 +663,15 @@ function variantsOf(canonical){
 /* ================= State ================= */
 const $ = id => document.getElementById(id);
 const state = {
-  mode: null,            // "teacher" | "student" | "demo"
+  mode: null,            // "teacher" | "student"
   roomCode: null,
-  myId: null,            // student ID 1..40 (student/demo)
+  myId: null,            // student ID 1..40
   room: null,            // {status, level, count, seed, startAt, hostUid}
   players: {},           // id -> {uid, progress, qIndex, correctChars, mistakes, finishMs, online}
   questions: [],
   qIndex: 0, typed: "", variants: [], correctChars: 0, mistakes: 0,
   totalChars: 1, startedAt: 0, finished: false, finishMs: null,
-  demoBots: null, demoTimer: null, tickTimer: null,
+  tickTimer: null,
   lastSync: 0, serverOffset: 0
 };
 const CARS = ["🏎️","🚗","🚙","🚕","🚌","🚓","🚑","🚒","🛻","🚚"];
@@ -753,7 +686,7 @@ function savedPlayers(){
 function rememberPlayers(v){
   const n=clampPlayers(v);
   localStorage.setItem("romajiRacePlayers",String(n));
-  for(const id of ["tPlayers","dPlayers"])
+  for(const id of ["tPlayers"])
     if(document.activeElement!==$(id)) $(id).value=String(n);
   return n;
 }
@@ -766,7 +699,7 @@ function savedCount(){
 function rememberCount(v){
   const n=COUNT_CHOICES.includes(Number(v))?Number(v):10;
   localStorage.setItem("romajiRaceCount",String(n));
-  for(const id of ["tCount","dCount"])
+  for(const id of ["tCount"])
     if(document.activeElement!==$(id)) $(id).value=String(n);
   return n;
 }
@@ -777,7 +710,7 @@ function savedOrder(){
 function rememberOrder(v){
   const order=v==="sequential"?"sequential":"random";
   localStorage.setItem("romajiRaceOrder",order);
-  for(const id of ["tOrder","dOrder"])
+  for(const id of ["tOrder"])
     if(document.activeElement!==$(id)) $(id).value=order;
   return order;
 }
@@ -785,14 +718,13 @@ const firebaseReady = () => !!(firebaseConfig.apiKey && firebaseConfig.databaseU
 const serverNow = () => Date.now() + state.serverOffset;
 
 function show(view){
-  for(const v of ["viewHome","viewTeacherSetup","viewStudentJoin","viewDemoSetup","viewQuestionEditor","viewRace"])
+  for(const v of ["viewHome","viewTeacherSetup","viewStudentJoin","viewQuestionEditor","viewRace"])
     $(v).classList.toggle("hidden", v!==view);
   window.scrollTo({top:0});
 }
 document.querySelectorAll("[data-back]").forEach(b =>
   b.addEventListener("click", () => show("viewHome")));
 $("modeStudent").addEventListener("click", () => show("viewStudentJoin"));
-$("modeDemo").addEventListener("click", () => show("viewDemoSetup"));
 
 function msg(elId, text, kind){
   const el=$(elId);
@@ -827,8 +759,7 @@ function renderAll(){
   renderRoomHead(); renderTracks(); renderQuestion(); renderResults();
 }
 function renderRoomHead(){
-  const isDemo = state.mode==="demo";
-  $("roomCodeText").textContent = isDemo ? "🏎️" : (state.roomCode||"------");
+  $("roomCodeText").textContent = state.roomCode||"------";
   const n = Object.keys(state.players).length;
   const r = state.room||{};
   const statusText = r.status==="racing"||r.status==="countdown" ? t("statusRacing")
@@ -837,7 +768,7 @@ function renderRoomHead(){
     `<span class="chip">${t("joined")}: <b>${n} / ${maxPlayers()}</b></span>`+
     `<span class="chip">${t("levelLabel")}: <b>${r.level||"-"}</b></span>`+
     `<span class="chip">${t("countLabel")}: <b>${r.count||"-"}</b></span>`+
-    `<span class="chip"><b>${isDemo?t("demoNote"):statusText}</b></span>`+
+    `<span class="chip"><b>${statusText}</b></span>`+
     (state.myId?`<span class="chip">ID: <b>${state.myId}</b> ${carFor(state.myId)}</span>`:"");
   const isTeacher = state.mode==="teacher";
   $("teacherSettings").classList.toggle("hidden", !isTeacher);
@@ -865,7 +796,7 @@ function renderRoomHead(){
   $("endRaceBtn").classList.toggle("hidden", !isTeacher || r.status!=="racing");
   $("csvBtn").classList.toggle("hidden", !isTeacher || n===0);
   $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0);
-  $("copyLinkBtn").classList.toggle("hidden", isDemo);
+  $("copyLinkBtn").classList.toggle("hidden", state.mode!=="teacher");
   if(state.mode==="student" && r.status==="lobby")
     msg("raceMsg","⏳ "+t("waiting"),"ok");
   else if(r.status==="finished")
@@ -911,7 +842,7 @@ function racePhase(){
   return "racing";
 }
 function renderQuestion(){
-  const isPlayer = state.mode==="student"||state.mode==="demo";
+  const isPlayer = state.mode==="student";
   const phase = racePhase();
   const showQ = isPlayer && phase!=="lobby";
   $("qCard").classList.toggle("hidden", !showQ);
@@ -1049,7 +980,6 @@ function openEditor(returnView){
   show("viewQuestionEditor");
 }
 $("editQuestionsSetupBtn").addEventListener("click",()=>openEditor("viewTeacherSetup"));
-$("editQuestionsDemoBtn").addEventListener("click",()=>openEditor("viewDemoSetup"));
 $("editQuestionsRoomBtn").addEventListener("click",()=>openEditor("viewRace"));
 $("qEditorBackBtn").addEventListener("click",async ()=>{
   saveCustomSets();
@@ -1149,7 +1079,7 @@ async function syncCustomToRoom(){
 }
 loadCustomSets();
 for(const [srcId,levelId,countId,orderId] of
-    [["tSource","tLevel","tCount","tOrder"],["dSource","dLevel","dCount","dOrder"]]){
+    [["tSource","tLevel","tCount","tOrder"]]){
   const sync=()=>{
     const custom=$(srcId).value==="custom";
     $(levelId).disabled=custom; $(countId).disabled=custom;
@@ -1222,11 +1152,6 @@ function syncMyPlayer(force){
     finishMs: state.finishMs,
     online: true
   };
-  if(state.mode==="demo"){
-    Object.assign(state.players[state.myId], entry);
-    renderTracks(); renderResults();
-    return;
-  }
   if(state.mode!=="student" || !fb.db) return;
   Object.assign(state.players[state.myId]||{}, entry);
   const now=Date.now();
@@ -1271,7 +1196,7 @@ function handleKey(key){
 }
 document.addEventListener("keydown", e=>{
   if($("viewRace").classList.contains("hidden")) return;
-  if(state.mode!=="student" && state.mode!=="demo") return;
+  if(state.mode!=="student") return;
   if(e.metaKey||e.ctrlKey||e.altKey) return;
   const key = e.key.length===1 ? e.key.toLowerCase() : e.key;
   if(key==="Backspace" || /^[a-z-]$/.test(key)){
@@ -1311,77 +1236,6 @@ function startTick(){
   },120);
 }
 function stopTick(){ if(state.tickTimer) clearInterval(state.tickTimer); state.tickTimer=null; }
-
-/* ================= Demo (no Firebase) ================= */
-$("demoStartBtn").addEventListener("click", ()=>{
-  const myId=Math.min(40,Math.max(1,Number($("dId").value)||1));
-  const level=Number($("dLevel").value);
-  const source=$("dSource").value;
-  if(source==="custom"&&!activeSet().questions.length){
-    openEditor("viewDemoSetup");
-    msg("qEditorMsg","⚠️ "+t("emptySet"),"warn");
-    return;
-  }
-  const count=source==="custom"
-    ? activeSet().questions.length : rememberCount($("dCount").value);
-  rememberOrder($("dOrder").value);
-  const players=rememberPlayers($("dPlayers").value);
-  $("dPlayers").value=String(players);
-  if(myId>players){
-    msg("demoSetupMsg","⚠️ "+t("idTooBig"),"warn");
-    return;
-  }
-  msg("demoSetupMsg","","ok");
-  state.mode="demo"; state.myId=myId; state.roomCode=null;
-  state.room={status:"countdown",level,count,source,order:$("dOrder").value,
-    maxPlayers:players,
-    questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
-    seed:Math.floor(Math.random()*1e9),startAt:Date.now()+3000};
-  setupRaceLocal(0);
-  state.players={};
-  const baseSpeed={1:[0.8,2.0],2:[0.9,2.4],3:[1.0,2.8]}[level];
-  state.demoBots={};
-  for(let id=1;id<=players;id++){
-    state.players[id]={progress:0,qIndex:0,correctChars:0,mistakes:0,finishMs:null,online:true};
-    if(id!==myId){
-      state.demoBots[id]={
-        cps: baseSpeed[0]+Math.random()*(baseSpeed[1]-baseSpeed[0]),
-        mistakes: Math.floor(Math.random()*9)
-      };
-    }
-  }
-  show("viewRace"); renderAll(); startTick();
-  setTimeout(()=>$("typeInput").focus(),50);
-  let last=Date.now();
-  clearInterval(state.demoTimer);
-  state.demoTimer=setInterval(()=>{
-    const now=Date.now(), dt=(now-last)/1000; last=now;
-    if(now<state.room.startAt) return;
-    if(state.room.status==="countdown"){ state.room.status="racing"; renderRoomHead(); }
-    let allDone=true;
-    for(const [idStr,bot] of Object.entries(state.demoBots)){
-      const p=state.players[idStr];
-      if(p.finishMs!=null) continue;
-      allDone=false;
-      const jitter=0.55+Math.random()*0.9;
-      p.progress=Math.min(1,(p.progress||0)+bot.cps*jitter*dt/state.totalChars);
-      p.correctChars=Math.round(p.progress*state.totalChars);
-      p.mistakes=bot.mistakes;
-      p.qIndex=Math.min(state.questions.length,
-        Math.floor(p.progress*state.questions.length));
-      if(p.progress>=1){
-        p.progress=1; p.finishMs=Math.round(now-state.room.startAt);
-      }
-    }
-    const me=state.players[state.myId];
-    if(me.finishMs==null) allDone=false;
-    if(allDone){
-      state.room.status="finished";
-      clearInterval(state.demoTimer);
-      renderAll();
-    } else { renderTracks(); renderResults(); }
-  },200);
-});
 
 /* ================= Firebase ================= */
 const fb={app:null,auth:null,db:null,uid:null,fns:null,unsub:null};
@@ -1608,7 +1462,7 @@ $("csvBtn").addEventListener("click", ()=>{
   const csv="\ufeff"+rows.map(r=>r.join(",")).join("\r\n");
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
-  a.download=`romaji-race-${state.roomCode||"demo"}.csv`;
+  a.download=`romaji-race-${state.roomCode||"race"}.csv`;
   a.click(); URL.revokeObjectURL(a.href);
 });
 $("removeIdBtn").addEventListener("click", async ()=>{
@@ -1672,7 +1526,7 @@ $("joinBtn").addEventListener("click", async ()=>{
   }catch(e){ fbError(e,"studentJoinMsg"); }
 });
 $("leaveBtn").addEventListener("click", async ()=>{
-  clearInterval(state.demoTimer); stopTick();
+  stopTick();
   if(fb.unsub){ fb.unsub(); fb.unsub=null; }
   if(state.mode==="student"&&fb.db){
     const {ref,update}=fb.fns;
@@ -1693,22 +1547,19 @@ $("leaveBtn").addEventListener("click", async ()=>{
   else if(savedCode) $("sCode").value=savedCode;
   if(savedId) $("sId").value=savedId;
   $("tPlayers").value=String(savedPlayers());
-  $("dPlayers").value=String(savedPlayers());
-  for(const id of ["tPlayers","dPlayers"])
+  for(const id of ["tPlayers"])
     $(id).addEventListener("change",e=>{
       e.target.value=String(rememberPlayers(e.target.value));
     });
   $("tCount").value=String(savedCount());
-  $("dCount").value=String(savedCount());
-  for(const id of ["tCount","dCount"])
+  for(const id of ["tCount"])
     $(id).addEventListener("change",e=>{
       e.target.value=String(rememberCount(e.target.value));
     });
   if(savedOrder()){
     $("tOrder").value=savedOrder();
-    $("dOrder").value=savedOrder();
   }
-  for(const id of ["tOrder","dOrder"])
+  for(const id of ["tOrder"])
     $(id).addEventListener("change",e=>{
       e.target.value=rememberOrder(e.target.value);
     });
