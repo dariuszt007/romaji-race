@@ -159,6 +159,14 @@
   <!-- ===== TEACHER SETUP ===== -->
   <section id="viewTeacherSetup" class="card hidden">
     <h2 data-i18n="teacherSetup">先生：レースを つくる</h2>
+    <div class="btnrow">
+      <span class="small" id="teacherLoginStatus"></span>
+      <button class="ghostbtn" id="teacherLoginBtn" type="button"
+        data-i18n="loginMicrosoft">Microsoftで ログイン</button>
+      <button class="ghostbtn hidden" id="teacherLogoutBtn" type="button"
+        data-i18n="logout">ログアウト</button>
+    </div>
+    <div id="teacherLoginMsg"></div>
     <div class="row">
       <div>
         <label class="f" data-i18n="qSource">もんだいの しゅるい</label>
@@ -444,6 +452,8 @@ const I18N = {
     addQuestion:"＋ もんだいを たす", done:"できた",
     sampleCsv:"⬇ CSV サンプル", importCsv:"⬆ CSVから よむ", saveChange:"💾 へんこうを ほぞん",
     cancelEdit:"やめる", setInfo:"セット：{name}（{n}もん）",
+    loginMicrosoft:"Microsoftで ログイン", logout:"ログアウト",
+    loggedInAs:"ログイン中：{email}", notLoggedIn:"ログインすると もんだいセットが ほぞんされます",
     editorHint:"もんだいは この ブラウザに ほぞんされます。さいだい 20もん。",
     defaultSetName:"わたしの もんだい", questionsUnit:"もん",
     emptySet:"もんだいが まだ ありません。「もんだいを つくる」から たしてください。",
@@ -499,6 +509,9 @@ const I18N = {
     addQuestion:"＋ Dodaj pytanie", done:"Gotowe",
     sampleCsv:"⬇ Przykładowy CSV", importCsv:"⬆ Wczytaj z CSV", saveChange:"💾 Zapisz zmianę",
     cancelEdit:"Anuluj", setInfo:"Zestaw: {name} ({n} pytań)",
+    loginMicrosoft:"Zaloguj kontem Microsoft", logout:"Wyloguj",
+    loggedInAs:"Zalogowano: {email}",
+    notLoggedIn:"Po zalogowaniu zestawy pytań zapisują się na Twoim koncie",
     editorHint:"Pytania zapisują się w tej przeglądarce. Maksymalnie 20 pytań.",
     defaultSetName:"Moje pytania", questionsUnit:"pytań",
     emptySet:"Zestaw jest pusty. Dodaj pytania przyciskiem „Twórz pytania”.",
@@ -533,6 +546,7 @@ function applyLang(){
   if (typeof editingQuestionIdx !== "undefined" && editingQuestionIdx != null)
     document.getElementById("qAddBtn").textContent = t("saveChange");
   if (typeof updateCustomInfo === "function") updateCustomInfo();
+  if (typeof renderTeacherLogin === "function") renderTeacherLogin();
   const nc = document.getElementById("configNotice");
   if (!firebaseReady()) { nc.textContent = "⚠️ " + t("noConfig"); nc.classList.remove("hidden"); }
   else nc.classList.add("hidden");
@@ -951,6 +965,49 @@ function loadCustomSets(){
 function saveCustomSets(){
   localStorage.setItem("romajiRaceCustomSets",JSON.stringify(customSets));
   localStorage.setItem("romajiRaceActiveSet",String(activeSetIdx));
+  queueSetsSync();
+}
+let setsSyncTimer=null;
+function queueSetsSync(){
+  if(!fb.db||!fb.user||fb.user.isAnonymous) return;
+  clearTimeout(setsSyncTimer);
+  setsSyncTimer=setTimeout(async ()=>{
+    try{
+      const {ref,set}=fb.fns;
+      await set(ref(fb.db,`teachers/${fb.uid}/questionSets`),{
+        setsJson:JSON.stringify(customSets),
+        activeSetIdx, updatedAt:Date.now()
+      });
+    }catch(e){ /* local copy stays; next change retries */ }
+  },800);
+}
+async function loadSetsFromFirebase(){
+  if(!fb.db||!fb.user||fb.user.isAnonymous) return;
+  try{
+    const {ref,get}=fb.fns;
+    const snap=await get(ref(fb.db,`teachers/${fb.uid}/questionSets`));
+    if(snap.exists()&&snap.val().setsJson){
+      const raw=JSON.parse(snap.val().setsJson);
+      if(Array.isArray(raw)&&raw.length){
+        customSets=raw.filter(x=>x&&Array.isArray(x.questions)).map(x=>({
+          name:String(x.name||t("defaultSetName")).slice(0,60),
+          questions:x.questions.filter(q=>Array.isArray(q)&&q.length>=2)
+            .map(q=>[String(q[0]).slice(0,40),
+                     String(q[1]).toLowerCase().slice(0,60)])
+            .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
+            .slice(0,MAX_CUSTOM_QUESTIONS)
+        }));
+        activeSetIdx=Math.min(
+          Number(snap.val().activeSetIdx)||0,customSets.length-1);
+        localStorage.setItem("romajiRaceCustomSets",
+          JSON.stringify(customSets));
+        localStorage.setItem("romajiRaceActiveSet",String(activeSetIdx));
+        renderEditor(); updateCustomInfo();
+        return;
+      }
+    }
+    queueSetsSync(); /* first login: upload local sets */
+  }catch(e){ /* keep local sets */ }
 }
 const activeSet = () => customSets[activeSetIdx];
 let editingQuestionIdx=null;
@@ -1352,7 +1409,7 @@ function startTick(){
 function stopTick(){ if(state.tickTimer) clearInterval(state.tickTimer); state.tickTimer=null; }
 
 /* ================= Firebase ================= */
-const fb={app:null,auth:null,db:null,uid:null,fns:null,unsub:null};
+const fb={app:null,auth:null,db:null,uid:null,user:null,fns:null,authFns:null,unsub:null};
 async function initFirebase(){
   if(fb.db) return true;
   if(!firebaseReady()) return false;
@@ -1362,12 +1419,27 @@ async function initFirebase(){
     import(base+"firebase-auth.js"),
     import(base+"firebase-database.js")
   ]);
-  fb.fns={...dbM};
+  fb.fns={...dbM}; fb.authFns=authM;
   fb.app=appM.initializeApp(firebaseConfig);
   fb.auth=authM.getAuth(fb.app);
   fb.db=dbM.getDatabase(fb.app);
-  const cred=await authM.signInAnonymously(fb.auth);
-  fb.uid=cred.user.uid;
+  /* Keep an existing sign-in (teacher's Microsoft account or a
+     previous anonymous student session); otherwise sign in
+     anonymously so students need no account. */
+  fb.user=await new Promise(resolve=>{
+    const unsub=authM.onAuthStateChanged(fb.auth,user=>{
+      unsub(); resolve(user);
+    });
+  });
+  if(!fb.user){
+    const cred=await authM.signInAnonymously(fb.auth);
+    fb.user=cred.user;
+  }
+  fb.uid=fb.user.uid;
+  authM.onAuthStateChanged(fb.auth,user=>{
+    fb.user=user; fb.uid=user?user.uid:null;
+    renderTeacherLogin();
+  });
   dbM.onValue(dbM.ref(fb.db,".info/serverTimeOffset"), snap=>{
     state.serverOffset=snap.val()||0;
   });
@@ -1379,6 +1451,41 @@ function fbError(e, elId){
     msg(elId,"⚠️ "+t("authError"),"err");
   else msg(elId,"⚠️ "+t("error")+(code?` (${code})`:""),"err");
 }
+function renderTeacherLogin(){
+  const status=$("teacherLoginStatus");
+  if(!status) return;
+  const teacher=fb.user&&!fb.user.isAnonymous;
+  status.textContent=teacher
+    ? t("loggedInAs").replace("{email}",
+        fb.user.email||fb.user.displayName||"")
+    : t("notLoggedIn");
+  $("teacherLoginBtn").classList.toggle("hidden",!!teacher);
+  $("teacherLogoutBtn").classList.toggle("hidden",!teacher);
+}
+$("teacherLoginBtn").addEventListener("click",async ()=>{
+  if(!firebaseReady()){
+    msg("teacherLoginMsg","⚠️ "+t("noConfig"),"warn"); return;
+  }
+  try{
+    await initFirebase();
+    const {OAuthProvider,signInWithPopup}=fb.authFns;
+    const provider=new OAuthProvider("microsoft.com");
+    provider.setCustomParameters({tenant:"organizations"});
+    const cred=await signInWithPopup(fb.auth,provider);
+    fb.user=cred.user; fb.uid=cred.user.uid;
+    renderTeacherLogin();
+    msg("teacherLoginMsg","","ok");
+    await loadSetsFromFirebase();
+  }catch(e){ fbError(e,"teacherLoginMsg"); }
+});
+$("teacherLogoutBtn").addEventListener("click",async ()=>{
+  try{
+    await fb.authFns.signOut(fb.auth);
+    const cred=await fb.authFns.signInAnonymously(fb.auth);
+    fb.user=cred.user; fb.uid=cred.user.uid;
+    renderTeacherLogin();
+  }catch(e){ fbError(e,"teacherLoginMsg"); }
+});
 const CODE_CHARS="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function newRoomCode(){
   let s=""; for(let i=0;i<6;i++) s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)];

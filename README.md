@@ -57,6 +57,23 @@ Firebase Realtime Database.
    Sign-in method → Anonymous → Enable → Save**.
    (Uczniowie nie zakładają kont — logowanie anonimowe służy tylko
    temu, żeby każdy mógł zmieniać wyłącznie własny tor.)
+   Nauczyciele logują się kontem Microsoft szkoły (przycisk
+   „Zaloguj kontem Microsoft" w panelu nauczyciela) — wtedy ich
+   zestawy pytań zapisują się w Firebase na ich koncie
+   (`teachers/{uid}/questionSets`) i są dostępne z każdego komputera.
+   Bez logowania zestawy zostają tylko w przeglądarce.
+   Żeby logowanie Microsoft działało, trzeba dodatkowo:
+   - w **Authentication → Sign-in method** włączyć dostawcę
+     **Microsoft** — wymaga rejestracji aplikacji w Microsoft Entra ID
+     (portal Azure): Application (client) ID i client secret,
+     a jako Redirect URI podać
+     `https://NAZWA-PROJEKTU.firebaseapp.com/__/auth/handler`;
+   - w **Authentication → Settings → Authorized domains** dodać
+     `dariuszt007.github.io`.
+   Aplikacja nie wysyła żadnego kodu potwierdzającego — nauczyciel
+   loguje się na stronie Microsoft hasłem szkolnego konta.
+   (Jeśli szkoła wymusza weryfikację dwuetapową MFA, Microsoft może
+   o nią poprosić — to ustawienie szkoły, nie aplikacji.)
 6. Koło zębate (Project settings) → **Your apps** → ikona `</>` (Web)
    → nazwa np. `romaji-race` → **Register app**.
    Firebase pokaże obiekt `firebaseConfig`.
