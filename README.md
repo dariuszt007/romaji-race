@@ -15,10 +15,10 @@ Firebase Realtime Database.
 - Nauczyciel może też utworzyć własne zestawy pytań
   (kana + romaji, maks. 20 pytań w zestawie, wiele zestawów,
   zapis w przeglądarce, eksport/import do pliku JSON).
-  W edytorze pytań można też pobrać przykładowy plik Excel (.xlsx)
-  albo CSV (dwie kolumny: かな | ローマ字, z przykładowymi pytaniami;
+  W edytorze pytań można też pobrać przykładowy plik CSV
+  (dwie kolumny: かな | ローマ字, z przykładowymi pytaniami;
   gdy zestaw ma już pytania, plik zawiera te pytania) i wczytać
-  pytania z pliku Excel lub CSV — wiersz nagłówka jest pomijany,
+  pytania z pliku CSV — wiersz nagłówka jest pomijany,
   wczytuje się maksymalnie 20 pytań jako nowy zestaw.
   Pytania nauczyciela trafiają do pokoju wyścigu, więc uczniowie
   dostają dokładnie ten zestaw.
