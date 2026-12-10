@@ -1481,6 +1481,7 @@ function openEditor(returnView){
 }
 $("editQuestionsSetupBtn").addEventListener("click",()=>openEditor("viewTeacherSetup"));
 $("editQuestionsRoomBtn").addEventListener("click",()=>openEditor("viewRace"));
+let setChosenByUser=false;
 function updateCustomInfo(){
   /* Set pickers filtered by category and difficulty level. */
   for(const [wrapId,selId,sourceId,levelId] of
@@ -1491,7 +1492,7 @@ function updateCustomInfo(){
     const prev=sel.value;
     sel.innerHTML=visibleSetOptions($(sourceId).value,Number($(levelId).value));
     const values=[...sel.options].map(o=>o.value);
-    sel.value=(prev==="-2"||prev==="")&&values.includes("-2")?"-2":
+    sel.value=((selId==="tSetSelect"&&!setChosenByUser)||prev==="-2"||prev==="")&&values.includes("-2")?"-2":
       values.includes(String(activeSetIdx))?String(activeSetIdx):values[0];
     wrap.classList.remove("hidden");
   }
@@ -1500,6 +1501,7 @@ function updateCustomInfo(){
 }
 for(const selId of ["tSetSelect","rSetSelect"])
   $(selId).addEventListener("change",async e=>{
+    if(selId==="tSetSelect") setChosenByUser=true;
     const idx=Number(e.target.value);
     if(idx===-2){ updateCustomInfo();
       if(selId==="rSetSelect") await pushLobbySettings(); return; }
@@ -1524,6 +1526,7 @@ $("qEditorBackBtn").addEventListener("click",async ()=>{
       $("rSource").dispatchEvent(new Event("change",{bubbles:true}));
     }
   }
+  setChosenByUser=true;
   $("tSetSelect").value=String(activeSetIdx);
   $("rSetSelect").value=String(activeSetIdx);
   updateCustomInfo();
