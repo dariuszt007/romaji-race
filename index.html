@@ -1123,6 +1123,7 @@ function clearLocalSets(){
   localStorage.removeItem("romajiRaceCustomSets");
   localStorage.removeItem("romajiRaceActiveSet");
   localStorage.removeItem("romajiRaceSetsOwner");
+  localStorage.setItem("romajiRacePrivacyV2","1");
   renderEditor(); updateCustomInfo();
 }
 function saveCustomSets(){
@@ -1728,6 +1729,12 @@ async function initFirebase(){
   fb.uid=fb.user.uid;
   authM.onAuthStateChanged(fb.auth,user=>{
     fb.user=user; fb.uid=user?user.uid:null;
+    /* Logged out (anonymous): never keep a teacher's private sets
+       on this device, even if an older version left them behind. */
+    if(user&&user.isAnonymous&&
+       (localStorage.getItem("romajiRaceSetsOwner")||
+        !localStorage.getItem("romajiRacePrivacyV2")))
+      clearLocalSets();
     renderTeacherLogin();
   });
   dbM.onValue(dbM.ref(fb.db,".info/serverTimeOffset"), snap=>{
