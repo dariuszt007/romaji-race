@@ -1675,7 +1675,7 @@ function renderCountOptions(selId,source,level){
   const choices=COUNT_CHOICES.filter(n=>n===0||n<total);
   sel.innerHTML=choices.map(n=>
     `<option value="${n}">${n===0?`${t("countAll")} (${total})`:n}</option>`).join("");
-  sel.value=choices.includes(Number(current))?current:"0";
+  sel.value=(current!==""&&choices.includes(Number(current)))?current:"0";
 }
 function effectiveCount(source,choice,level){
   const n=Number(choice), total=totalQuestions(source,level);
