@@ -20,6 +20,14 @@
         },
         "$other": {
           ".validate": false
+        },
+        "settings": {
+          "players": {
+            ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 40"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },

@@ -878,8 +878,37 @@ function savedPlayers(){
 function rememberPlayers(v){
   const n=clampPlayers(v);
   localStorage.setItem("romajiRacePlayers",String(n));
+  const tid=localStorage.getItem("romajiRaceTeacherId");
+  if(tid) localStorage.setItem("romajiRacePlayers_"+tid,String(n));
   for(const id of ["tPlayers"])
     if(document.activeElement!==$(id)) $(id).value=String(n);
+  savePlayersToAccount(n);
+  return n;
+}
+async function savePlayersToAccount(n){
+  if(!fb.db||!fb.user||fb.user.isAnonymous) return;
+  try{
+    const {ref,update}=fb.fns;
+    await update(ref(fb.db,`teachers/${fb.uid}/settings`),{players:n});
+  }catch(e){ /* older rules: local per-teacher copy still works */ }
+}
+async function loadPlayersFromAccount(){
+  const tid=localStorage.getItem("romajiRaceTeacherId");
+  const local=tid?localStorage.getItem("romajiRacePlayers_"+tid):null;
+  if(local) rememberPlayersLocal(local);
+  if(!fb.db||!fb.user||fb.user.isAnonymous) return;
+  try{
+    const {ref,get}=fb.fns;
+    const snap=await get(ref(fb.db,`teachers/${fb.uid}/settings/players`));
+    if(snap.exists()) rememberPlayersLocal(snap.val());
+  }catch(e){}
+}
+function rememberPlayersLocal(v){
+  const n=clampPlayers(v);
+  localStorage.setItem("romajiRacePlayers",String(n));
+  const tid=localStorage.getItem("romajiRaceTeacherId");
+  if(tid) localStorage.setItem("romajiRacePlayers_"+tid,String(n));
+  $("tPlayers").value=String(n);
   return n;
 }
 /* Question count and order are remembered the same way. */
@@ -1301,6 +1330,7 @@ async function loadSetsFromFirebase(){
     activeSetIdx=Math.min(activeSetIdx,customSets.length-1);
     localStorage.setItem("romajiRaceCustomSets",JSON.stringify(ownSets()));
     renderEditor(); updateCustomInfo();
+    loadPlayersFromAccount();
     queueSetsSync(); /* keep account copy current, incl. built-in levels */
     queueSharedSync();
   }catch(e){ /* keep local sets */ }
