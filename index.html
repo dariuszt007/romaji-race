@@ -352,8 +352,7 @@
   <!-- ===== LOBBY / RACE / RESULTS ===== -->
   <section id="viewRace" class="hidden">
     <div class="card" id="roomCard">
-      <div class="center small codelabel" data-i18n="roomCode">レースコード</div>
-      <div class="roomcode" id="roomCodeText">------</div>
+      <div class="roomcode hidden" id="roomCodeText">------</div>
       <div class="statline" id="roomStats"></div>
       <div class="row hidden" id="teacherSettings">
         <div>
@@ -485,7 +484,7 @@ const I18N = {
     teacherSetup:"先生：レースを つくる", level:"レベル",
     level1:"1 やさしい", level2:"2 ふつう", level3:"3 むずかしい",
     qCount:"もんだい数", countAll:"ぜんぶ", noPublicSets:"きょうゆうセットは ありません", createRoom:"レースを つくる", back:"もどる",
-    studentJoin:"児童：レースに はいる", roomCode:"レースコード",
+    studentJoin:"児童：レースに はいる", roomCode:"レースコード", codeShort:"コード",
     nickname:"ニックネーム", join:"はいる",
     startRace:"レース スタート！", resetRace:"もういちど", endRace:"おわる",
     copyLink:"リンクを コピー", leave:"でる", backHome:"🏠 ホームに もどる",
@@ -554,7 +553,7 @@ const I18N = {
     teacherSetup:"Nauczyciel: utwórz wyścig", level:"Poziom",
     level1:"1 łatwy", level2:"2 średni", level3:"3 trudny",
     qCount:"Liczba pytań", countAll:"Wszystkie", noPublicSets:"Brak publicznych zestawów", createRoom:"Utwórz wyścig", back:"Wróć",
-    studentJoin:"Uczeń: dołącz do wyścigu", roomCode:"Kod wyścigu",
+    studentJoin:"Uczeń: dołącz do wyścigu", roomCode:"Kod wyścigu", codeShort:"Kod",
     nickname:"Nickname", join:"Dołącz",
     startRace:"Start wyścigu!", resetRace:"Jeszcze raz", endRace:"Zakończ",
     copyLink:"Kopiuj link", leave:"Wyjdź", backHome:"🏠 Wróć do ekranu początkowego",
@@ -624,7 +623,7 @@ const I18N = {
     teacherSetup:"Teacher: create a race", level:"Level",
     level1:"1 easy", level2:"2 medium", level3:"3 hard",
     qCount:"Number of questions", countAll:"All", noPublicSets:"No public sets", createRoom:"Create race", back:"Back",
-    studentJoin:"Student: join a race", roomCode:"Race code",
+    studentJoin:"Student: join a race", roomCode:"Race code", codeShort:"Code",
     nickname:"Nickname", join:"Join",
     startRace:"Start race!", resetRace:"Race again", endRace:"Finish",
     copyLink:"Copy link", leave:"Leave", backHome:"🏠 Back to start",
@@ -1015,6 +1014,17 @@ function renderRoomHead(){
       `<span class="chip">${t("countLabel")}: <b>${r.count||"-"}</b></span>`+
       `<span class="chip"><b>${statusText}</b></span>`+
       (state.myId?`<span class="chip">${carFor(state.myId)} <b>${esc(state.myNickname||"")}</b></span>`:"");
+  }
+  if(state.mode==="teacher"){
+    $("roomStats").innerHTML+=
+      `<button class="chip" id="codeBtnTop" type="button" style="cursor:pointer;font:inherit">${t("codeShort")}</button>`+
+      `<button class="chip" id="qrBtnTop" type="button" style="cursor:pointer;font:inherit">QR</button>`;
+    $("codeBtnTop").addEventListener("click",()=>{
+      $("qrBox").innerHTML="";
+      $("qrCodeText").textContent=state.roomCode||"";
+      $("qrOverlay").classList.remove("hidden");
+    });
+    $("qrBtnTop").addEventListener("click",()=>$("qrBtn").click());
   }
   const isTeacher = state.mode==="teacher";
   /* during the race the tracks come first: no question settings on screen;
