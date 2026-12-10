@@ -1524,6 +1524,8 @@ $("qEditorBackBtn").addEventListener("click",async ()=>{
       $("rSource").dispatchEvent(new Event("change",{bubbles:true}));
     }
   }
+  $("tSetSelect").value=String(activeSetIdx);
+  $("rSetSelect").value=String(activeSetIdx);
   updateCustomInfo();
   show(editorReturnView);
   renderAll();
@@ -2394,6 +2396,8 @@ $("backHomeBtn").addEventListener("click", goHome);
       e.target.value=String(rememberPlayers(e.target.value));
     });
   $("tLevel").value="0"; $("rLevel").value="0";
+  /* default question set on every page load: 🎲 random */
+  $("tSetSelect").value="-2";
   $("tCount").value="0";
   for(const id of ["tCount"])
     $(id).addEventListener("change",e=>{
