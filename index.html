@@ -1024,11 +1024,12 @@ function renderRoomHead(){
       if(r.source==="builtin") $("rSource").value="builtin";
       else if($("rSource").value==="builtin") $("rSource").value="custom";
     }
-    if(document.activeElement!==$("rLevel")) $("rLevel").value=String(r.level||1);
+    /* rLevel is the teacher's filter (0 = all levels); the room
+       stores 1-3 only, so never overwrite the filter from it. */
     if(document.activeElement!==$("rCount")){
-      renderCountOptions("rCount",r.source||"builtin",r.level||1,$("rSetSelect").value==="-2");
+      renderCountOptions("rCount",$("rSource").value,Number($("rLevel").value),$("rSetSelect").value==="-2");
       $("rCount").value=String(savedCount()===0?0:
-        COUNT_CHOICES.includes(r.count)&&r.count<totalQuestions(r.source||"builtin",r.level||1)
+        COUNT_CHOICES.includes(r.count)&&r.count<totalQuestions($("rSource").value,Number($("rLevel").value),$("rSetSelect").value==="-2")
           ?r.count:0);
     }
     if(document.activeElement!==$("rOrder"))
@@ -2089,8 +2090,10 @@ $("createRoomBtn").addEventListener("click", async ()=>{
     }
     state.mode="teacher"; state.myId=null; state.roomCode=code;
     state.players={};
-    const raceLevel=Number($("tLevel").value)||(chosenSet?chosenSet.level||1:1);
-    state.room={status:"lobby",level:raceLevel,
+    const filterLevel=Number($("tLevel").value);
+    const raceLevel=randomSet?filterLevel:
+      (filterLevel||(chosenSet?chosenSet.level||1:1));
+    state.room={status:"lobby",level:raceLevel||1,
       count:effectiveCount(source,rememberCount($("tCount").value),raceLevel,randomSet),
       source:source==="builtin"?"builtin":"custom",
       order:rememberOrder($("tOrder").value),
@@ -2188,15 +2191,17 @@ async function pushLobbySettings(){
   if(state.mode!=="teacher"||!fb.db||!state.roomCode) return;
   const source=$("rSource").value;
   const set=selectedSetFor(source,Number($("rLevel").value));
-  const level=Number($("rLevel").value)||(set?set.level||1:1);
+  const random=$("rSetSelect").value==="-2";
+  const level=random?Number($("rLevel").value):
+    (Number($("rLevel").value)||(set?set.level||1:1));
   if(set) activeSetIdx=customSets.indexOf(set);
   const {ref,update}=fb.fns;
   try{
     await update(ref(fb.db,`rooms/${state.roomCode}`),{
       source:source==="builtin"?"builtin":"custom",
-      level,
-      questionsJson:raceQuestionsJson(source,level,$("rSetSelect").value==="-2"),
-      count:effectiveCount(source,$("rCount").value,level,$("rSetSelect").value==="-2"),
+      level:level||1,
+      questionsJson:raceQuestionsJson(source,level,random),
+      count:effectiveCount(source,$("rCount").value,level,random),
       seed:Math.floor(Math.random()*1e9)
     });
   }catch(err){ fbError(err,"raceMsg"); }
