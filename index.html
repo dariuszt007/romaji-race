@@ -1085,11 +1085,18 @@ function newSetId(){
     Math.random().toString(36).slice(2,8);
 }
 function normalizeSet(x,extra){
+  const name=String(x.name||t("defaultSetName")).slice(0,60);
+  /* Copies of built-in levels made by the older version become
+     the teacher's editable version of that level. */
+  const copyMatch=name.match(/^([123]) .*\((?:kopia|コピー)\)$/);
+  const builtinLevel=[1,2,3].includes(Number(x.builtinLevel))
+    ?Number(x.builtinLevel):(copyMatch?Number(copyMatch[1]):0);
   return {
     id:String(x.id||newSetId()),
-    name:String(x.name||t("defaultSetName")).slice(0,60),
+    name,
     shared:!!x.shared,
     level:[1,2,3].includes(Number(x.level))?Number(x.level):1,
+    builtinLevel,
     ownerUid:x.ownerUid||null,
     readOnly:!!(extra&&extra.readOnly),
     questions:(Array.isArray(x.questions)?x.questions:[])
@@ -1097,9 +1104,12 @@ function normalizeSet(x,extra){
       .map(q=>[String(q[0]).slice(0,40),
                String(q[1]).toLowerCase().slice(0,60)])
       .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
-      .slice(0,MAX_CUSTOM_QUESTIONS)
+      .slice(0,builtinLevel?52:MAX_CUSTOM_QUESTIONS)
   };
 }
+const maxQuestionsOf=set=>set.builtinLevel?52:MAX_CUSTOM_QUESTIONS;
+const editedBuiltin=level=>
+  ownSets().find(x=>x.builtinLevel===level&&x.questions.length);
 function loadCustomSets(){
   try{
     const raw=JSON.parse(localStorage.getItem("romajiRaceCustomSets")||"[]");
@@ -1202,7 +1212,7 @@ async function loadSetsFromFirebase(){
 }
 const activeSet = () => customSets[activeSetIdx];
 const setLabel = s =>
-  `${s.shared?"🌐":"🔒"} ${esc(s.name)} (${s.questions.length}) · ${t("level"+(s.level||1))}`;
+  `${s.builtinLevel?"📗":s.shared?"🌐":"🔒"} ${esc(s.name)} (${s.questions.length}) · ${t("level"+(s.level||1))}`;
 let editingQuestionIdx=null;
 function resetQuestionEdit(){
   editingQuestionIdx=null;
@@ -1225,12 +1235,12 @@ function renderEditor(){
   $("qAddBtn").disabled=ro;
   $("qDeleteSetBtn").disabled=ro;
   const shareBtn=$("qShareToggleBtn");
-  shareBtn.classList.toggle("hidden",ro);
+  shareBtn.classList.toggle("hidden",ro||!!activeSet().builtinLevel);
   shareBtn.textContent=activeSet().shared?t("unshareSet"):t("shareSet");
   $("qShareInfo").textContent=ro?t("readOnlyInfo")
     : activeSet().shared?t("sharedInfo"):t("privateInfo");
   $("qCountChip").innerHTML=
-    `<b>${activeSet().questions.length}</b> / ${MAX_CUSTOM_QUESTIONS} ${t("questionsUnit")}`;
+    `<b>${activeSet().questions.length}</b> / ${maxQuestionsOf(activeSet())} ${t("questionsUnit")}`;
   $("qList").innerHTML=activeSet().questions.map((q,i)=>`
     <div class="qrow">
       <span class="small">${i+1}.</span>
@@ -1346,14 +1356,19 @@ $("qSetLevel").addEventListener("change",e=>{
 });
 $("qCopyBuiltinBtn").addEventListener("click",()=>{
   const level=Number($("qBuiltinLevel").value)||1;
-  customSets.splice(ownSets().length,0,{
-    id:newSetId(),
-    name:`${t("level"+level)} (${t("copyWord")})`,
-    level, shared:false,
-    questions:QUESTIONS[level].slice(0,MAX_CUSTOM_QUESTIONS)
-      .map(q=>[q[0],q[1]])
-  });
-  activeSetIdx=ownSets().length-1;
+  /* Open the teacher's edited version of this level; create it
+     only the first time, with all questions of the level. */
+  let idx=customSets.findIndex(x=>!x.readOnly&&x.builtinLevel===level);
+  if(idx<0){
+    customSets.splice(ownSets().length,0,{
+      id:newSetId(),
+      name:`${t("sourceBuiltin")} ${t("level"+level)}`,
+      level, builtinLevel:level, shared:false,
+      questions:QUESTIONS[level].map(q=>[q[0],q[1]])
+    });
+    idx=ownSets().length-1;
+  }
+  activeSetIdx=idx;
   saveCustomSets(); renderEditor();
   msg("qEditorMsg","","ok");
 });
@@ -1418,7 +1433,7 @@ function addCustomQuestion(){
       [kana.slice(0,40),romaji.slice(0,60)];
     resetQuestionEdit();
   }else{
-    if(activeSet().questions.length>=MAX_CUSTOM_QUESTIONS){
+    if(activeSet().questions.length>=maxQuestionsOf(activeSet())){
       msg("qEditorMsg","⚠️ "+t("setFull"),"warn"); return;
     }
     activeSet().questions.push([kana.slice(0,40),romaji.slice(0,60)]);
@@ -1513,12 +1528,20 @@ $("qImportCsvFile").addEventListener("change",async e=>{
 });
 /* If the teacher edits questions while a room is in the lobby,
    push the updated set into the room so students get it. */
+function raceQuestionsJson(source,level){
+  if(source==="custom") return JSON.stringify(activeSet().questions);
+  const edited=editedBuiltin(level);
+  return edited?JSON.stringify(edited.questions):"";
+}
 function effectiveCount(source,choice,level){
   const n=Number(choice);
   if(source==="custom")
     return n===0?activeSet().questions.length
       :Math.min(n,activeSet().questions.length);
-  return n===0?(QUESTIONS[level]||QUESTIONS[1]).length:n;
+  const edited=editedBuiltin(level);
+  const total=edited?edited.questions.length
+    :(QUESTIONS[level]||QUESTIONS[1]).length;
+  return n===0?total:Math.min(n,total);
 }
 async function syncCustomToRoom(){
   if(state.mode!=="teacher"||!fb.db||!state.room) return;
@@ -1561,14 +1584,14 @@ function shuffled(list,seed){
 }
 function setupRaceLocal(resumeQIndex){
   const sequential = state.room.order==="sequential";
-  if(state.room.source==="custom" && state.room.questionsJson){
+  if(state.room.questionsJson){
     try{
       const parsed=JSON.parse(state.room.questionsJson);
       state.questions=(Array.isArray(parsed)?parsed:[])
         .filter(q=>Array.isArray(q)&&q.length>=2)
         .map(q=>[String(q[0]),String(q[1]).toLowerCase()])
         .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
-        .slice(0,MAX_CUSTOM_QUESTIONS);
+        .slice(0,52);
     }catch(e){ state.questions=[]; }
     if(!state.questions.length)
       state.questions=pickQuestions(1,state.room.count||10,state.room.seed);
@@ -1887,7 +1910,7 @@ $("createRoomBtn").addEventListener("click", async ()=>{
       count:effectiveCount(source,rememberCount($("tCount").value),raceLevel),
       source,order:rememberOrder($("tOrder").value),
       maxPlayers:rememberPlayers($("tPlayers").value),
-      questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
+      questionsJson:raceQuestionsJson(source,raceLevel),
       seed:Math.floor(Math.random()*1e9),
       startAt:0,hostUid:fb.uid,createdAt:Math.round(serverNow())};
     await set(ref(fb.db,`rooms/${code}`),state.room);
@@ -1983,9 +2006,13 @@ for(const [elId,field] of [["rLevel","level"],["rCount","count"]]){
       ? effectiveCount(state.room.source||"builtin",e.target.value,
           Number($("rLevel").value))
       : Number(e.target.value);
+    const patch={[field]:value,seed:Math.floor(Math.random()*1e9)};
+    if(field==="level"&&(state.room.source||"builtin")==="builtin"){
+      patch.questionsJson=raceQuestionsJson("builtin",value);
+      patch.count=effectiveCount("builtin",$("rCount").value,value);
+    }
     try{
-      await update(ref(fb.db,`rooms/${state.roomCode}`),
-        {[field]:value,seed:Math.floor(Math.random()*1e9)});
+      await update(ref(fb.db,`rooms/${state.roomCode}`),patch);
       if(field==="count") rememberCount(e.target.value);
     }catch(err){ fbError(err,"raceMsg"); }
   });
@@ -2006,7 +2033,8 @@ $("rSource").addEventListener("change", async e=>{
     await update(ref(fb.db,`rooms/${state.roomCode}`),{
       source,
       level:source==="custom"?(activeSet().level||1):Number($("rLevel").value),
-      questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
+      questionsJson:raceQuestionsJson(source,
+        source==="custom"?(activeSet().level||1):Number($("rLevel").value)),
       count:effectiveCount(source,$("rCount").value,
         source==="custom"?(activeSet().level||1):Number($("rLevel").value)),
       seed:Math.floor(Math.random()*1e9)
