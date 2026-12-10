@@ -502,7 +502,7 @@ const I18N = {
     notFinished:"まだ ゴールしていない",
     removeId:"参加者を けす", enterIdToRemove:"けす 人の ニックネームを いれてください",
     removedByTeacher:"先生が あなたを けしました。もういちど はいってください。",
-    qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", levelAll:"All", levelAll:"Wszystkie", levelAll:"ぜんぶ", noSetsForLevel:"この レベルの セットは ありません",
+    qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", levelAll:"ぜんぶ", noSetsForLevel:"この レベルの セットは ありません",
     orderLabel:"じゅんばん", orderSequential:"じゅんばんどおり",
     orderRandom:"ランダム", playersLabel:"参加人数（2〜40）",
     waitingPlayer:"まっています",
@@ -571,7 +571,7 @@ const I18N = {
     notFinished:"nie ukończył",
     removeId:"Usuń uczestnika", enterIdToRemove:"Podaj nickname uczestnika do usunięcia",
     removedByTeacher:"Nauczyciel usunął Cię z wyścigu. Dołącz jeszcze raz.",
-    qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe zestawy", sourcePublic:"Publiczne", basicSet:"きほん", noSetsForLevel:"Brak zestawów dla tego poziomu",
+    qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe zestawy", sourcePublic:"Publiczne", basicSet:"きほん", levelAll:"Wszystkie", noSetsForLevel:"Brak zestawów dla tego poziomu",
     orderLabel:"Kolejność", orderSequential:"Po kolei",
     orderRandom:"Losowo", playersLabel:"Liczba uczestników (2–40)",
     waitingPlayer:"czeka",
@@ -641,7 +641,7 @@ const I18N = {
     notFinished:"not finished",
     removeId:"Remove participant", enterIdToRemove:"Enter the nickname to remove",
     removedByTeacher:"The teacher removed you from the race. Join again.",
-    qSource:"Question type", sourceBuiltin:"Ready-made sets", sourcePublic:"Public", basicSet:"きほん", noSetsForLevel:"No sets for this level",
+    qSource:"Question type", sourceBuiltin:"Ready-made sets", sourcePublic:"Public", basicSet:"きほん", levelAll:"All", noSetsForLevel:"No sets for this level",
     orderLabel:"Order", orderSequential:"In order",
     orderRandom:"Random", playersLabel:"Participants (2–40)",
     waitingPlayer:"waiting",
@@ -1675,8 +1675,7 @@ function renderCountOptions(selId,source,level){
   const choices=COUNT_CHOICES.filter(n=>n===0||n<total);
   sel.innerHTML=choices.map(n=>
     `<option value="${n}">${n===0?`${t("countAll")} (${total})`:n}</option>`).join("");
-  sel.value=choices.includes(Number(current))?current:
-    String(choices.includes(savedCount())?savedCount():0);
+  sel.value=choices.includes(Number(current))?current:"0";
 }
 function effectiveCount(source,choice,level){
   const n=Number(choice), total=totalQuestions(source,level);
@@ -2315,7 +2314,8 @@ $("backHomeBtn").addEventListener("click", goHome);
     $(id).addEventListener("change",e=>{
       e.target.value=String(rememberPlayers(e.target.value));
     });
-  $("tCount").value=String(savedCount());
+  $("tLevel").value="0"; $("rLevel").value="0";
+  $("tCount").value="0";
   for(const id of ["tCount"])
     $(id).addEventListener("change",e=>{
       e.target.value=String(rememberCount(e.target.value));
