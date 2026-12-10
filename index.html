@@ -31,6 +31,13 @@
     border-radius:999px;padding:8px 16px;font-size:15px;font-weight:700;cursor:pointer;
   }
   .langbtn:hover,.ghostbtn:hover{border-color:var(--blue)}
+  .langbtns{display:flex;gap:6px}
+  .flagbtn{border:2px solid var(--line);background:var(--card);
+    border-radius:999px;padding:5px 9px;font-size:19px;line-height:1;
+    cursor:pointer;opacity:.55}
+  .flagbtn:hover{border-color:var(--blue);opacity:1}
+  .flagbtn.active{border-color:var(--blue);opacity:1;
+    box-shadow:0 0 0 2px rgba(47,128,237,.25)}
   .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
   .hidden{display:none !important}
   .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:8px}
@@ -159,7 +166,11 @@
     <h1><span data-i18n="title">ローマ字レース</span>
       <span class="sub" data-i18n="subtitle">みんなで ローマ字タイピング きょうそう！</span></h1>
     <div class="spacer"></div>
-    <button class="langbtn" id="langBtn" type="button">Polski</button>
+    <div class="langbtns">
+      <button class="flagbtn" type="button" data-lang="ja" aria-label="日本語" title="日本語">🇯🇵</button>
+      <button class="flagbtn" type="button" data-lang="pl" aria-label="Polski" title="Polski">🇵🇱</button>
+      <button class="flagbtn" type="button" data-lang="en" aria-label="English" title="English">🇬🇧</button>
+    </div>
   </header>
 
   <!-- ===== HOME ===== -->
@@ -690,8 +701,8 @@ function applyLang(){
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
     el.placeholder = t(el.dataset.i18nPlaceholder);
   });
-  document.getElementById("langBtn").textContent =
-    lang === "ja" ? "Polski" : lang === "pl" ? "English" : "日本語";
+  document.querySelectorAll(".flagbtn").forEach(b =>
+    b.classList.toggle("active", b.dataset.lang === lang));
   if (typeof editingQuestionIdx !== "undefined" && editingQuestionIdx != null)
     document.getElementById("qAddBtn").textContent = t("saveChange");
   if (typeof updateCustomInfo === "function") updateCustomInfo();
@@ -701,9 +712,8 @@ function applyLang(){
   else nc.classList.add("hidden");
   renderAll();
 }
-document.getElementById("langBtn").addEventListener("click", () => {
-  lang = lang === "ja" ? "pl" : lang === "pl" ? "en" : "ja"; applyLang();
-});
+document.querySelectorAll(".flagbtn").forEach(b =>
+  b.addEventListener("click", () => { lang = b.dataset.lang; applyLang(); }));
 
 /* ================= Questions ================= */
 /* [kana, canonical romaji] — variants (si/shi, ti/chi, tu/tsu, hu/fu,
