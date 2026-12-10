@@ -307,15 +307,6 @@
       </div>
     </div>
     <div class="btnrow">
-      <select id="qBuiltinLevel" style="max-width:220px">
-        <option value="1" data-i18n="level1">1 やさしい</option>
-        <option value="2" data-i18n="level2">2 ふつう</option>
-        <option value="3" data-i18n="level3">3 むずかしい</option>
-      </select>
-      <button class="ghostbtn" id="qCopyBuiltinBtn" type="button"
-        data-i18n="copyBuiltin">✏️ よういされた レベルを へんしゅう</button>
-    </div>
-    <div class="btnrow">
       <button class="ghostbtn" id="qShareToggleBtn" type="button"></button>
       <span class="small" id="qShareInfo"></span>
     </div>
@@ -1200,13 +1191,20 @@ async function loadSetsFromFirebase(){
           {readOnly:true}));
       }
     }
+    /* Built-in levels are always in the list, ready to view/edit. */
+    for(const level of [1,2,3])
+      if(!mine.some(x=>x.builtinLevel===level))
+        mine.push({id:newSetId(),
+          name:`${t("sourceBuiltin")} ${t("level"+level)}`,
+          level,builtinLevel:level,shared:false,
+          questions:QUESTIONS[level].map(q=>[q[0],q[1]])});
     customSets=[...mine,...others];
     if(!customSets.length)
       customSets=[{id:newSetId(),name:t("defaultSetName")+" 1",questions:[]}];
     activeSetIdx=Math.min(activeSetIdx,customSets.length-1);
     localStorage.setItem("romajiRaceCustomSets",JSON.stringify(ownSets()));
     renderEditor(); updateCustomInfo();
-    if(!snap.exists()) queueSetsSync(); /* first login: upload local */
+    queueSetsSync(); /* keep account copy current, incl. built-in levels */
     queueSharedSync();
   }catch(e){ /* keep local sets */ }
 }
@@ -1257,7 +1255,6 @@ function renderEditor(){
   if(sel.value!==String(activeSetIdx)&&sel.options.length)
     sel.selectedIndex=0;
   $("qNewSetBtn").disabled=!teacherLoggedIn();
-  $("qCopyBuiltinBtn").disabled=!teacherLoggedIn();
   if(document.activeElement!==$("qSetName"))
     $("qSetName").value=activeSet().name;
   const ro=!!activeSet().readOnly;
@@ -1388,24 +1385,6 @@ $("qSetSelect").addEventListener("change",e=>{
 $("qSetLevel").addEventListener("change",e=>{
   activeSet().level=Number(e.target.value)||1;
   saveCustomSets(); renderEditor();
-});
-$("qCopyBuiltinBtn").addEventListener("click",()=>{
-  const level=Number($("qBuiltinLevel").value)||1;
-  /* Open the teacher's edited version of this level; create it
-     only the first time, with all questions of the level. */
-  let idx=customSets.findIndex(x=>!x.readOnly&&x.builtinLevel===level);
-  if(idx<0){
-    customSets.splice(ownSets().length,0,{
-      id:newSetId(),
-      name:`${t("sourceBuiltin")} ${t("level"+level)}`,
-      level, builtinLevel:level, shared:false,
-      questions:QUESTIONS[level].map(q=>[q[0],q[1]])
-    });
-    idx=ownSets().length-1;
-  }
-  activeSetIdx=idx;
-  saveCustomSets(); renderEditor();
-  msg("qEditorMsg","","ok");
 });
 $("qSetName").addEventListener("input",e=>{
   activeSet().name=e.target.value.slice(0,60);
