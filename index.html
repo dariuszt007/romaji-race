@@ -893,6 +893,8 @@ function renderRoomHead(){
   $("csvBtn").classList.add("hidden");
   $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0 || live || doneRace);
   $("copyLinkBtn").classList.toggle("hidden", state.mode!=="teacher" || live || doneRace);
+  /* after the finish the big home button under the results replaces Leave */
+  $("leaveBtn").classList.toggle("hidden", doneRace);
   if(state.mode==="student" && r.status==="lobby")
     msg("raceMsg","⏳ "+t("waiting"),"ok");
   else if(r.status==="finished")
