@@ -232,6 +232,7 @@
       <div>
         <label class="f" data-i18n="level">レベル</label>
         <select id="tLevel">
+          <option value="0" data-i18n="levelAll">ぜんぶ</option>
           <option value="1" data-i18n="level1">1 やさしい</option>
           <option value="2" data-i18n="level2">2 ふつう</option>
           <option value="3" data-i18n="level3">3 むずかしい</option>
@@ -366,6 +367,7 @@
         <div>
           <label class="f" data-i18n="level">レベル</label>
           <select id="rLevel">
+            <option value="0" data-i18n="levelAll">ぜんぶ</option>
             <option value="1" data-i18n="level1">1 やさしい</option>
             <option value="2" data-i18n="level2">2 ふつう</option>
             <option value="3" data-i18n="level3">3 むずかしい</option>
@@ -500,7 +502,7 @@ const I18N = {
     notFinished:"まだ ゴールしていない",
     removeId:"参加者を けす", enterIdToRemove:"けす 人の ニックネームを いれてください",
     removedByTeacher:"先生が あなたを けしました。もういちど はいってください。",
-    qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", noSetsForLevel:"この レベルの セットは ありません",
+    qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", levelAll:"All", levelAll:"Wszystkie", levelAll:"ぜんぶ", noSetsForLevel:"この レベルの セットは ありません",
     orderLabel:"じゅんばん", orderSequential:"じゅんばんどおり",
     orderRandom:"ランダム", playersLabel:"参加人数（2〜40）",
     waitingPlayer:"まっています",
@@ -1328,12 +1330,12 @@ const activeSet = () => customSets[activeSetIdx];
 const teacherLoggedIn=()=>!!(fb.user&&!fb.user.isAnonymous);
 function setCategory(s){
   if(s.builtinLevel||s.presetId) return "builtin";
-  if(s.readOnly) return "public";
+  if(s.shared) return "public";
   return "custom";
 }
 function visibleSetOptions(source,level){
   const list=customSets.map((s,i)=>[s,i])
-    .filter(([s])=>setCategory(s)===source&&(s.level||1)===level);
+    .filter(([s])=>setCategory(s)===source&&(!level||(s.level||1)===level));
   if(!list.length)
     return `<option value="-1">${t("noSetsForLevel")}</option>`;
   return list.map(([s,i])=>
@@ -1641,8 +1643,8 @@ $("qImportCsvFile").addEventListener("change",async e=>{
    push the updated set into the room so students get it. */
 function selectedSetFor(source,level){
   const cur=activeSet();
-  if(cur&&setCategory(cur)===source&&(cur.level||1)===level) return cur;
-  return customSets.find(x=>setCategory(x)===source&&(x.level||1)===level)||null;
+  if(cur&&setCategory(cur)===source&&(!level||(cur.level||1)===level)) return cur;
+  return customSets.find(x=>setCategory(x)===source&&(!level||(x.level||1)===level))||null;
 }
 function raceQuestionsJson(source,level){
   const set=selectedSetFor(source,level);
@@ -1863,6 +1865,7 @@ async function initFirebase(){
   fb.fns={...dbM}; fb.authFns=authM;
   fb.app=appM.initializeApp(firebaseConfig);
   fb.auth=authM.getAuth(fb.app);
+  try{ await authM.setPersistence(fb.auth,authM.browserLocalPersistence); }catch(e){}
   fb.db=dbM.getDatabase(fb.app);
   /* Keep an existing sign-in (teacher ID account or a previous
      anonymous student session); otherwise sign in anonymously
@@ -2038,7 +2041,7 @@ $("createRoomBtn").addEventListener("click", async ()=>{
     }
     state.mode="teacher"; state.myId=null; state.roomCode=code;
     state.players={};
-    const raceLevel=Number($("tLevel").value);
+    const raceLevel=Number($("tLevel").value)||(chosenSet?chosenSet.level||1:1);
     state.room={status:"lobby",level:raceLevel,
       count:effectiveCount(source,rememberCount($("tCount").value),raceLevel),
       source:source==="builtin"?"builtin":"custom",
@@ -2135,8 +2138,9 @@ $("rOrder").addEventListener("change", async e=>{
 async function pushLobbySettings(){
   updateCustomInfo();
   if(state.mode!=="teacher"||!fb.db||!state.roomCode) return;
-  const source=$("rSource").value, level=Number($("rLevel").value);
-  const set=selectedSetFor(source,level);
+  const source=$("rSource").value;
+  const set=selectedSetFor(source,Number($("rLevel").value));
+  const level=Number($("rLevel").value)||(set?set.level||1:1);
   if(set) activeSetIdx=customSets.indexOf(set);
   const {ref,update}=fb.fns;
   try{
@@ -2314,6 +2318,9 @@ $("backHomeBtn").addEventListener("click", goHome);
       e.target.value=rememberOrder(e.target.value);
     });
   applyLang();
+  /* Restore a saved teacher sign-in right away, so refresh and
+     returning home never look like a logout. */
+  if(firebaseReady()) initFirebase().then(()=>{ renderTeacherLogin(); updateCustomInfo(); });
   if(roomParam) show("viewStudentJoin");
 })();
 </script>
