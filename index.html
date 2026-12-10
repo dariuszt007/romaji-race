@@ -502,7 +502,7 @@ const I18N = {
     notFinished:"まだ ゴールしていない",
     removeId:"参加者を けす", enterIdToRemove:"けす 人の ニックネームを いれてください",
     removedByTeacher:"先生が あなたを けしました。もういちど はいってください。",
-    qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", levelAll:"ぜんぶ", noSetsForLevel:"この レベルの セットは ありません",
+    qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", levelAll:"ぜんぶ", randomSet:"🎲 ランダム セット", noSetsForLevel:"この レベルの セットは ありません",
     orderLabel:"じゅんばん", orderSequential:"じゅんばんどおり",
     orderRandom:"ランダム", playersLabel:"参加人数（2〜40）",
     waitingPlayer:"まっています",
@@ -571,7 +571,7 @@ const I18N = {
     notFinished:"nie ukończył",
     removeId:"Usuń uczestnika", enterIdToRemove:"Podaj nickname uczestnika do usunięcia",
     removedByTeacher:"Nauczyciel usunął Cię z wyścigu. Dołącz jeszcze raz.",
-    qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe zestawy", sourcePublic:"Publiczne", basicSet:"きほん", levelAll:"Wszystkie", noSetsForLevel:"Brak zestawów dla tego poziomu",
+    qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe zestawy", sourcePublic:"Publiczne", basicSet:"きほん", levelAll:"Wszystkie", randomSet:"🎲 Losowy zestaw", noSetsForLevel:"Brak zestawów dla tego poziomu",
     orderLabel:"Kolejność", orderSequential:"Po kolei",
     orderRandom:"Losowo", playersLabel:"Liczba uczestników (2–40)",
     waitingPlayer:"czeka",
@@ -641,7 +641,7 @@ const I18N = {
     notFinished:"not finished",
     removeId:"Remove participant", enterIdToRemove:"Enter the nickname to remove",
     removedByTeacher:"The teacher removed you from the race. Join again.",
-    qSource:"Question type", sourceBuiltin:"Ready-made sets", sourcePublic:"Public", basicSet:"きほん", levelAll:"All", noSetsForLevel:"No sets for this level",
+    qSource:"Question type", sourceBuiltin:"Ready-made sets", sourcePublic:"Public", basicSet:"きほん", levelAll:"All", randomSet:"🎲 Random set", noSetsForLevel:"No sets for this level",
     orderLabel:"Order", orderSequential:"In order",
     orderRandom:"Random", playersLabel:"Participants (2–40)",
     waitingPlayer:"waiting",
@@ -1026,7 +1026,7 @@ function renderRoomHead(){
     }
     if(document.activeElement!==$("rLevel")) $("rLevel").value=String(r.level||1);
     if(document.activeElement!==$("rCount")){
-      renderCountOptions("rCount",r.source||"builtin",r.level||1);
+      renderCountOptions("rCount",r.source||"builtin",r.level||1,$("rSetSelect").value==="-2");
       $("rCount").value=String(savedCount()===0?0:
         COUNT_CHOICES.includes(r.count)&&r.count<totalQuestions(r.source||"builtin",r.level||1)
           ?r.count:0);
@@ -1381,7 +1381,7 @@ function visibleSetOptions(source,level){
     .filter(([s])=>setCategory(s)===source&&(!level||(s.level||1)===level));
   if(!list.length)
     return `<option value="-1">${t("noSetsForLevel")}</option>`;
-  return list.map(([s,i])=>
+  return `<option value="-2">${t("randomSet")}</option>`+list.map(([s,i])=>
     `<option value="${i}">${setLabel(s)}</option>`).join("");
 }
 const setLabel = s =>
@@ -1478,17 +1478,21 @@ function updateCustomInfo(){
        ["rSetWrap","rSetSelect","rSource","rLevel"]]){
     const wrap=$(wrapId), sel=$(selId);
     if(!wrap||!sel) continue;
+    const prev=sel.value;
     sel.innerHTML=visibleSetOptions($(sourceId).value,Number($(levelId).value));
     const values=[...sel.options].map(o=>o.value);
-    sel.value=values.includes(String(activeSetIdx))?String(activeSetIdx):values[0];
+    sel.value=prev==="-2"&&values.includes("-2")?"-2":
+      values.includes(String(activeSetIdx))?String(activeSetIdx):values[0];
     wrap.classList.remove("hidden");
   }
   $("tLevel").disabled=false;
-  renderCountOptions("tCount",$("tSource").value,Number($("tLevel").value));
+  renderCountOptions("tCount",$("tSource").value,Number($("tLevel").value),$("tSetSelect").value==="-2");
 }
 for(const selId of ["tSetSelect","rSetSelect"])
   $(selId).addEventListener("change",async e=>{
     const idx=Number(e.target.value);
+    if(idx===-2){ updateCustomInfo();
+      if(selId==="rSetSelect") await pushLobbySettings(); return; }
     if(idx<0) return;
     activeSetIdx=idx;
     saveCustomSets();
@@ -1689,27 +1693,46 @@ function selectedSetFor(source,level){
   if(cur&&setCategory(cur)===source&&(!level||(cur.level||1)===level)) return cur;
   return customSets.find(x=>setCategory(x)===source&&(!level||(x.level||1)===level))||null;
 }
-function raceQuestionsJson(source,level){
+function randomPool(source,level){
+  const seen=new Set(), pool=[];
+  for(const set of customSets){
+    if(setCategory(set)!==source) continue;
+    if(level&&(set.level||1)!==level) continue;
+    for(const q of set.questions)
+      if(!seen.has(q[0])){ seen.add(q[0]); pool.push(q); }
+  }
+  return pool;
+}
+function raceQuestionsJson(source,level,random){
+  if(random){
+    const pool=randomPool(source,level).slice();
+    for(let i=pool.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [pool[i],pool[j]]=[pool[j],pool[i]];
+    }
+    return JSON.stringify(pool.slice(0,50));
+  }
   const set=selectedSetFor(source,level);
   if(set&&set.questions.length) return JSON.stringify(set.questions);
   return source==="builtin"?"":JSON.stringify([]);
 }
-function totalQuestions(source,level){
+function totalQuestions(source,level,random){
+  if(random) return Math.min(50,randomPool(source,level).length);
   const set=selectedSetFor(source,level);
   if(set) return set.questions.length;
   return source==="builtin"?(QUESTIONS[level]||QUESTIONS[1]).length:0;
 }
-function renderCountOptions(selId,source,level){
+function renderCountOptions(selId,source,level,random){
   const sel=$(selId); if(!sel) return;
-  const total=totalQuestions(source,level);
+  const total=totalQuestions(source,level,random);
   const current=sel.value;
   const choices=COUNT_CHOICES.filter(n=>n===0||n<total);
   sel.innerHTML=choices.map(n=>
     `<option value="${n}">${n===0?`${t("countAll")} (${total})`:n}</option>`).join("");
   sel.value=(current!==""&&choices.includes(Number(current)))?current:"0";
 }
-function effectiveCount(source,choice,level){
-  const n=Number(choice), total=totalQuestions(source,level);
+function effectiveCount(source,choice,level,random){
+  const n=Number(choice), total=totalQuestions(source,level,random);
   return n===0?total:Math.min(n,total);
 }
 async function syncCustomToRoom(){
@@ -2046,8 +2069,9 @@ function enterRaceView(){
 /* ---- teacher ---- */
 $("createRoomBtn").addEventListener("click", async ()=>{
   const source=$("tSource").value;
+  const randomSet=$("tSetSelect").value==="-2";
   const chosenSet=selectedSetFor(source,Number($("tLevel").value));
-  if(source!=="builtin"&&(!chosenSet||!chosenSet.questions.length)){
+  if(!randomSet&&source!=="builtin"&&(!chosenSet||!chosenSet.questions.length)){
     openEditor("viewTeacherSetup");
     msg("qEditorMsg","⚠️ "+t("emptySet"),"warn");
     return;
@@ -2067,11 +2091,11 @@ $("createRoomBtn").addEventListener("click", async ()=>{
     state.players={};
     const raceLevel=Number($("tLevel").value)||(chosenSet?chosenSet.level||1:1);
     state.room={status:"lobby",level:raceLevel,
-      count:effectiveCount(source,rememberCount($("tCount").value),raceLevel),
+      count:effectiveCount(source,rememberCount($("tCount").value),raceLevel,randomSet),
       source:source==="builtin"?"builtin":"custom",
       order:rememberOrder($("tOrder").value),
       maxPlayers:rememberPlayers($("tPlayers").value),
-      questionsJson:raceQuestionsJson(source,raceLevel),
+      questionsJson:raceQuestionsJson(source,raceLevel,randomSet),
       seed:Math.floor(Math.random()*1e9),
       startAt:0,hostUid:fb.uid,createdAt:Math.round(serverNow())};
     await set(ref(fb.db,`rooms/${code}`),state.room);
@@ -2171,8 +2195,8 @@ async function pushLobbySettings(){
     await update(ref(fb.db,`rooms/${state.roomCode}`),{
       source:source==="builtin"?"builtin":"custom",
       level,
-      questionsJson:raceQuestionsJson(source,level),
-      count:effectiveCount(source,$("rCount").value,level),
+      questionsJson:raceQuestionsJson(source,level,$("rSetSelect").value==="-2"),
+      count:effectiveCount(source,$("rCount").value,level,$("rSetSelect").value==="-2"),
       seed:Math.floor(Math.random()*1e9)
     });
   }catch(err){ fbError(err,"raceMsg"); }
