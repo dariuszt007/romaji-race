@@ -867,7 +867,7 @@ function renderRoomHead(){
   } else if(settingsEl.parentElement!==$("roomCard")){
     $("roomCard").insertBefore(settingsEl, $("teacherControls"));
   }
-  settingsEl.classList.toggle("hidden", !isTeacher || live);
+  settingsEl.classList.toggle("hidden", !isTeacher || live || doneRace);
   if(isTeacher){
     if(document.activeElement!==$("rSource"))
       $("rSource").value=r.source==="custom"?"custom":"builtin";
@@ -887,12 +887,12 @@ function renderRoomHead(){
     $("rCount").disabled=lock||custom;
     $("editQuestionsRoomBtn").disabled=lock;
   }
-  $("startRaceBtn").classList.toggle("hidden", !isTeacher || r.status==="racing" || r.status==="countdown");
+  $("startRaceBtn").classList.toggle("hidden", !isTeacher || live || doneRace);
   $("resetRaceBtn").classList.toggle("hidden", !isTeacher || r.status==="lobby" || !r.status);
   $("endRaceBtn").classList.toggle("hidden", !isTeacher || r.status!=="racing");
-  $("csvBtn").classList.toggle("hidden", !isTeacher || n===0 || live);
-  $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0 || live);
-  $("copyLinkBtn").classList.toggle("hidden", state.mode!=="teacher" || live);
+  $("csvBtn").classList.add("hidden");
+  $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0 || live || doneRace);
+  $("copyLinkBtn").classList.toggle("hidden", state.mode!=="teacher" || live || doneRace);
   if(state.mode==="student" && r.status==="lobby")
     msg("raceMsg","⏳ "+t("waiting"),"ok");
   else if(r.status==="finished")
