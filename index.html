@@ -1043,6 +1043,11 @@ function renderRoomHead(){
       (state.myId?`<span class="chip">${carFor(state.myId)} <b>${esc(state.myNickname||"")}</b></span>`:"");
   }
   renderInlineQr();
+  if(state.mode==="teacher"){
+    $("roomStats").innerHTML+=
+      `<button class="chip" id="qrBtnTop" type="button" style="cursor:pointer;font:inherit">QR</button>`;
+    $("qrBtnTop").addEventListener("click",()=>$("qrBtn").click());
+  }
   const isTeacher = state.mode==="teacher";
   /* during the race the tracks come first: no question settings on screen;
      after the finish the settings move below the results */
