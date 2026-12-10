@@ -215,6 +215,7 @@
         <select id="tSource">
           <option value="builtin" data-i18n="sourceBuiltin">よういされた レベル</option>
           <option value="custom" data-i18n="sourceCustom">わたしの もんだい</option>
+          <option value="public" data-i18n="sourcePublic">みんなの セット</option>
         </select>
       </div>
       <div>
@@ -359,6 +360,7 @@
           <select id="rSource">
             <option value="builtin" data-i18n="sourceBuiltin">よういされた レベル</option>
             <option value="custom" data-i18n="sourceCustom">わたしの もんだい</option>
+            <option value="public" data-i18n="sourcePublic">みんなの セット</option>
           </select>
         </div>
         <div>
@@ -498,7 +500,7 @@ const I18N = {
     notFinished:"まだ ゴールしていない",
     removeId:"参加者を けす", enterIdToRemove:"けす 人の ニックネームを いれてください",
     removedByTeacher:"先生が あなたを けしました。もういちど はいってください。",
-    qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた レベル",
+    qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", noSetsForLevel:"この レベルの セットは ありません",
     orderLabel:"じゅんばん", orderSequential:"じゅんばんどおり",
     orderRandom:"ランダム", playersLabel:"参加人数（2〜40）",
     waitingPlayer:"まっています",
@@ -567,7 +569,7 @@ const I18N = {
     notFinished:"nie ukończył",
     removeId:"Usuń uczestnika", enterIdToRemove:"Podaj nickname uczestnika do usunięcia",
     removedByTeacher:"Nauczyciel usunął Cię z wyścigu. Dołącz jeszcze raz.",
-    qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe poziomy",
+    qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe zestawy", sourcePublic:"Publiczne", basicSet:"Podstawowy", noSetsForLevel:"Brak zestawów dla tego poziomu",
     orderLabel:"Kolejność", orderSequential:"Po kolei",
     orderRandom:"Losowo", playersLabel:"Liczba uczestników (2–40)",
     waitingPlayer:"czeka",
@@ -637,7 +639,7 @@ const I18N = {
     notFinished:"not finished",
     removeId:"Remove participant", enterIdToRemove:"Enter the nickname to remove",
     removedByTeacher:"The teacher removed you from the race. Join again.",
-    qSource:"Question type", sourceBuiltin:"Ready-made levels",
+    qSource:"Question type", sourceBuiltin:"Ready-made sets", sourcePublic:"Public", basicSet:"Basic", noSetsForLevel:"No sets for this level",
     orderLabel:"Order", orderSequential:"In order",
     orderRandom:"Random", playersLabel:"Participants (2–40)",
     waitingPlayer:"waiting",
@@ -986,8 +988,10 @@ function renderRoomHead(){
   }
   settingsEl.classList.toggle("hidden", !isTeacher || live || doneRace);
   if(isTeacher){
-    if(document.activeElement!==$("rSource"))
-      $("rSource").value=r.source==="custom"?"custom":"builtin";
+    if(document.activeElement!==$("rSource")){
+      if(r.source==="builtin") $("rSource").value="builtin";
+      else if($("rSource").value==="builtin") $("rSource").value="custom";
+    }
     if(document.activeElement!==$("rLevel")) $("rLevel").value=String(r.level||1);
     if(document.activeElement!==$("rCount")){
       renderCountOptions("rCount",r.source||"builtin",r.level||1);
@@ -1004,7 +1008,7 @@ function renderRoomHead(){
     $("rSource").disabled=lock;
     $("rOrder").disabled=lock;
     $("rPlayers").disabled=lock;
-    $("rLevel").disabled=lock||custom;
+    $("rLevel").disabled=lock;
     $("rCount").disabled=lock;
     $("editQuestionsRoomBtn").disabled=lock;
   }
@@ -1281,13 +1285,14 @@ async function loadSetsFromFirebase(){
     for(const level of [1,2,3])
       if(!mine.some(x=>x.builtinLevel===level))
         mine.push({id:newSetId(),
-          name:`${t("sourceBuiltin")} ${t("level"+level)}`,
+          name:`${t("basicSet")} ${level}`,
           level,builtinLevel:level,shared:false,
           questions:QUESTIONS[level].map(q=>[q[0],q[1]])});
     for(const pr of PRESET_SETS)
       if(!mine.some(x=>x.presetId===pr.id))
         mine.push(normalizeSet({id:newSetId(),name:pr.name,level:pr.level,
           presetId:pr.id,questions:pr.questions}));
+    for(const x of mine) if(x.builtinLevel) x.name=`${t("basicSet")} ${x.builtinLevel}`;
     customSets=[...mine,...others];
     if(!customSets.length)
       customSets=[{id:newSetId(),name:t("defaultSetName")+" 1",questions:[]}];
@@ -1321,12 +1326,16 @@ async function loadPublicSets(){
 }
 const activeSet = () => customSets[activeSetIdx];
 const teacherLoggedIn=()=>!!(fb.user&&!fb.user.isAnonymous);
-function visibleSetOptions(){
-  /* Logged out: only public (shared) sets are visible. */
+function setCategory(s){
+  if(s.builtinLevel||s.presetId) return "builtin";
+  if(s.readOnly) return "public";
+  return "custom";
+}
+function visibleSetOptions(source,level){
   const list=customSets.map((s,i)=>[s,i])
-    .filter(([s])=>teacherLoggedIn()||s.shared);
+    .filter(([s])=>setCategory(s)===source&&(s.level||1)===level);
   if(!list.length)
-    return `<option value="-1">${t("noPublicSets")}</option>`;
+    return `<option value="-1">${t("noSetsForLevel")}</option>`;
   return list.map(([s,i])=>
     `<option value="${i}">${setLabel(s)}</option>`).join("");
 }
@@ -1340,7 +1349,10 @@ function resetQuestionEdit(){
 }
 function renderEditor(){
   const sel=$("qSetSelect");
-  sel.innerHTML=visibleSetOptions();
+  sel.innerHTML=customSets.map((x,i)=>[x,i])
+    .filter(([x])=>teacherLoggedIn()||x.shared)
+    .map(([x,i])=>`<option value="${i}">${setLabel(x)}</option>`).join("")
+    ||`<option value="-1">${t("noPublicSets")}</option>`;
   sel.value=String(activeSetIdx);
   if(sel.value!==String(activeSetIdx)&&sel.options.length)
     sel.selectedIndex=0;
@@ -1415,28 +1427,25 @@ function openEditor(returnView){
 $("editQuestionsSetupBtn").addEventListener("click",()=>openEditor("viewTeacherSetup"));
 $("editQuestionsRoomBtn").addEventListener("click",()=>openEditor("viewRace"));
 function updateCustomInfo(){
-  /* Direct set pickers in the teacher panel and the lobby: the
-     teacher chooses the set without opening the editor. */
-  const opts=visibleSetOptions();
-  for(const [wrapId,selId,sourceId] of
-      [["tSetWrap","tSetSelect","tSource"],["rSetWrap","rSetSelect","rSource"]]){
+  /* Set pickers filtered by category and difficulty level. */
+  for(const [wrapId,selId,sourceId,levelId] of
+      [["tSetWrap","tSetSelect","tSource","tLevel"],
+       ["rSetWrap","rSetSelect","rSource","rLevel"]]){
     const wrap=$(wrapId), sel=$(selId);
     if(!wrap||!sel) continue;
-    sel.innerHTML=opts;
-    sel.value=String(activeSetIdx);
-    if(sel.value!==String(activeSetIdx)&&sel.options.length)
-      sel.selectedIndex=0;
-    wrap.classList.toggle("hidden",$(sourceId).value!=="custom");
+    sel.innerHTML=visibleSetOptions($(sourceId).value,Number($(levelId).value));
+    const values=[...sel.options].map(o=>o.value);
+    sel.value=values.includes(String(activeSetIdx))?String(activeSetIdx):values[0];
+    wrap.classList.remove("hidden");
   }
-  if($("tSource").value==="custom"){
-    $("tLevel").value=String(activeSet().level||1);
-    $("tLevel").disabled=true;
-  }
+  $("tLevel").disabled=false;
   renderCountOptions("tCount",$("tSource").value,Number($("tLevel").value));
 }
 for(const selId of ["tSetSelect","rSetSelect"])
   $(selId).addEventListener("change",async e=>{
-    activeSetIdx=Math.max(0,Number(e.target.value)||0);
+    const idx=Number(e.target.value);
+    if(idx<0) return;
+    activeSetIdx=idx;
     saveCustomSets();
     updateCustomInfo();
     if(selId==="rSetSelect") await syncCustomToRoom();
@@ -1630,16 +1639,20 @@ $("qImportCsvFile").addEventListener("change",async e=>{
 });
 /* If the teacher edits questions while a room is in the lobby,
    push the updated set into the room so students get it. */
+function selectedSetFor(source,level){
+  const cur=activeSet();
+  if(cur&&setCategory(cur)===source&&(cur.level||1)===level) return cur;
+  return customSets.find(x=>setCategory(x)===source&&(x.level||1)===level)||null;
+}
 function raceQuestionsJson(source,level){
-  if(source==="custom") return JSON.stringify(activeSet().questions);
-  const edited=editedBuiltin(level);
-  return edited?JSON.stringify(edited.questions):"";
+  const set=selectedSetFor(source,level);
+  if(set&&set.questions.length) return JSON.stringify(set.questions);
+  return source==="builtin"?"":JSON.stringify([]);
 }
 function totalQuestions(source,level){
-  if(source==="custom") return activeSet().questions.length;
-  const edited=editedBuiltin(level);
-  return edited?edited.questions.length
-    :(QUESTIONS[level]||QUESTIONS[1]).length;
+  const set=selectedSetFor(source,level);
+  if(set) return set.questions.length;
+  return source==="builtin"?(QUESTIONS[level]||QUESTIONS[1]).length:0;
 }
 function renderCountOptions(selId,source,level){
   const sel=$(selId); if(!sel) return;
@@ -1657,14 +1670,16 @@ function effectiveCount(source,choice,level){
 }
 async function syncCustomToRoom(){
   if(state.mode!=="teacher"||!fb.db||!state.room) return;
-  if(state.room.source!=="custom") return;
+  if(!activeSet()) return;
   if(state.room.status==="racing"||state.room.status==="countdown") return;
   if(!activeSet().questions.length) return;
   const {ref,update}=fb.fns;
   try{
+    const cat=setCategory(activeSet());
     await update(ref(fb.db,`rooms/${state.roomCode}`),{
+      source:cat==="builtin"?"builtin":"custom",
       questionsJson:JSON.stringify(activeSet().questions),
-      count:effectiveCount("custom",$("rCount").value,activeSet().level||1),
+      count:effectiveCount(cat,$("rCount").value,activeSet().level||1),
       level:activeSet().level||1
     });
   }catch(e){ fbError(e,"raceMsg"); }
@@ -2004,7 +2019,8 @@ function enterRaceView(){
 /* ---- teacher ---- */
 $("createRoomBtn").addEventListener("click", async ()=>{
   const source=$("tSource").value;
-  if(source==="custom"&&!activeSet().questions.length){
+  const chosenSet=selectedSetFor(source,Number($("tLevel").value));
+  if(source!=="builtin"&&(!chosenSet||!chosenSet.questions.length)){
     openEditor("viewTeacherSetup");
     msg("qEditorMsg","⚠️ "+t("emptySet"),"warn");
     return;
@@ -2022,10 +2038,11 @@ $("createRoomBtn").addEventListener("click", async ()=>{
     }
     state.mode="teacher"; state.myId=null; state.roomCode=code;
     state.players={};
-    const raceLevel=source==="custom"?(activeSet().level||1):Number($("tLevel").value);
+    const raceLevel=Number($("tLevel").value);
     state.room={status:"lobby",level:raceLevel,
       count:effectiveCount(source,rememberCount($("tCount").value),raceLevel),
-      source,order:rememberOrder($("tOrder").value),
+      source:source==="builtin"?"builtin":"custom",
+      order:rememberOrder($("tOrder").value),
       maxPlayers:rememberPlayers($("tPlayers").value),
       questionsJson:raceQuestionsJson(source,raceLevel),
       seed:Math.floor(Math.random()*1e9),
@@ -2115,50 +2132,30 @@ $("rOrder").addEventListener("change", async e=>{
     rememberOrder(e.target.value);
   }catch(err){ fbError(err,"raceMsg"); }
 });
-for(const [elId,field] of [["rLevel","level"],["rCount","count"]]){
-  $(elId).addEventListener("change", async e=>{
-    if(state.mode!=="teacher"||!fb.db) return;
-    const {ref,update}=fb.fns;
-    const value=field==="count"
-      ? effectiveCount(state.room.source||"builtin",e.target.value,
-          Number($("rLevel").value))
-      : Number(e.target.value);
-    const patch={[field]:value,seed:Math.floor(Math.random()*1e9)};
-    if(field==="level"&&(state.room.source||"builtin")==="builtin"){
-      patch.questionsJson=raceQuestionsJson("builtin",value);
-      patch.count=effectiveCount("builtin",$("rCount").value,value);
-    }
-    try{
-      await update(ref(fb.db,`rooms/${state.roomCode}`),patch);
-      if(field==="count") rememberCount(e.target.value);
-    }catch(err){ fbError(err,"raceMsg"); }
-  });
-}
-$("tSource").addEventListener("change",()=>updateCustomInfo());
-$("tLevel").addEventListener("change",()=>updateCustomInfo());
-$("rSource").addEventListener("change", async e=>{
+async function pushLobbySettings(){
   updateCustomInfo();
-  if(state.mode!=="teacher"||!fb.db) return;
-  const source=e.target.value;
-  if(source==="custom"&&!activeSet().questions.length){
-    e.target.value="builtin";
-    openEditor("viewRace");
-    msg("qEditorMsg","⚠️ "+t("emptySet"),"warn");
-    return;
-  }
+  if(state.mode!=="teacher"||!fb.db||!state.roomCode) return;
+  const source=$("rSource").value, level=Number($("rLevel").value);
+  const set=selectedSetFor(source,level);
+  if(set) activeSetIdx=customSets.indexOf(set);
   const {ref,update}=fb.fns;
   try{
     await update(ref(fb.db,`rooms/${state.roomCode}`),{
-      source,
-      level:source==="custom"?(activeSet().level||1):Number($("rLevel").value),
-      questionsJson:raceQuestionsJson(source,
-        source==="custom"?(activeSet().level||1):Number($("rLevel").value)),
-      count:effectiveCount(source,$("rCount").value,
-        source==="custom"?(activeSet().level||1):Number($("rLevel").value)),
+      source:source==="builtin"?"builtin":"custom",
+      level,
+      questionsJson:raceQuestionsJson(source,level),
+      count:effectiveCount(source,$("rCount").value,level),
       seed:Math.floor(Math.random()*1e9)
     });
   }catch(err){ fbError(err,"raceMsg"); }
+}
+$("rLevel").addEventListener("change",pushLobbySettings);
+$("rCount").addEventListener("change",async e=>{
+  rememberCount(e.target.value); await pushLobbySettings();
 });
+$("tSource").addEventListener("change",()=>updateCustomInfo());
+$("tLevel").addEventListener("change",()=>updateCustomInfo());
+$("rSource").addEventListener("change",pushLobbySettings);
 $("csvBtn").addEventListener("click", ()=>{
   const rows=[["place","nickname","time_sec","accuracy_pct","mistakes","finished"]];
   rankedPlayers().forEach((p,i)=>rows.push([
