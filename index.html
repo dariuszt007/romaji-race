@@ -1098,7 +1098,7 @@ function renderRoomHead(){
   $("copyLinkBtn").classList.add("hidden"); /* students join by QR */
   $("qrBtn").classList.add("hidden"); /* QR lives in the header */
   /* after the finish the big home button under the results replaces Leave */
-  $("leaveBtn").classList.toggle("hidden", doneRace);
+  $("leaveBtn").classList.toggle("hidden", doneRace && state.mode!=="teacher");
   if(state.mode==="student" && r.status==="lobby")
     msg("raceMsg","⏳ "+t("waiting"),"ok");
   else if(r.status==="finished")
