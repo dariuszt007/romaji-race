@@ -1698,22 +1698,6 @@ async function syncCustomToRoom(){
   }catch(e){ fbError(e,"raceMsg"); }
 }
 loadCustomSets();
-for(const [srcId,levelId,countId,orderId] of
-    [["tSource","tLevel","tCount","tOrder"]]){
-  const sync=()=>{
-    const custom=$(srcId).value==="custom";
-    $(levelId).disabled=custom;
-    if(custom) $(levelId).value=String(activeSet().level||1);
-  };
-  $(srcId).addEventListener("change",()=>{
-    sync(); updateCustomInfo();
-    /* default order per source, unless the teacher saved a preference */
-    if(!savedOrder())
-      $(orderId).value=$(srcId).value==="custom"?"sequential":"random";
-  });
-  sync();
-}
-
 /* ================= Typing engine ================= */
 function shuffled(list,seed){
   const out=[...list], rnd=mulberry32(seed);
@@ -2320,9 +2304,7 @@ $("backHomeBtn").addEventListener("click", goHome);
     $(id).addEventListener("change",e=>{
       e.target.value=String(rememberCount(e.target.value));
     });
-  if(savedOrder()){
-    $("tOrder").value=savedOrder();
-  }
+  $("tOrder").value="random";
   for(const id of ["tOrder"])
     $(id).addEventListener("change",e=>{
       e.target.value=rememberOrder(e.target.value);
