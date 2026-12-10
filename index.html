@@ -615,17 +615,89 @@ const I18N = {
     importError:"Nie udało się wczytać pliku.",
     importOk:"Wczytano plik!",
     confirmDeleteSet:"Usunąć ten zestaw?"
+  },
+  en: {
+    title:"Romaji Race", subtitle:"A romaji typing race for the whole class!",
+    teacher:"Teacher", teacherDesc:"Create a race",
+    student:"Student", studentDesc:"Join with a code and nickname",
+    teacherSetup:"Teacher: create a race", level:"Level",
+    level1:"1 easy", level2:"2 medium", level3:"3 hard",
+    qCount:"Number of questions", countAll:"All", noPublicSets:"No public sets", createRoom:"Create race", back:"Back",
+    studentJoin:"Student: join a race", roomCode:"Race code",
+    nickname:"Nickname", join:"Join",
+    startRace:"Start race!", resetRace:"Race again", endRace:"Finish",
+    copyLink:"Copy link", leave:"Leave", backHome:"🏠 Back to start",
+    results:"Results", place:"Place", time:"Time",
+    accuracy:"Accuracy", mistakes:"Mistakes",
+    footer:"Romaji Race — up to 40 students at once",
+    noConfig:"Firebase is not set up yet. The race will work after the teacher sets it up.",
+    joined:"Joined", waiting:"Waiting for the teacher to start…",
+    getReady:"Get ready…", go:"GO!", finished:"FINISH!",
+    question:"Question", rank:"Now", placeSuffix:"",
+    nicknameTaken:"That nickname is already taken. Choose another one.",
+    raceFull:"This race is full.",
+    roomNotFound:"There is no race with that code.",
+    enterCodeId:"Enter the code and your nickname.",
+    connecting:"Connecting…", copied:"Copied!",
+    you:"You",
+    allFinished:"Everyone finished!", raceEnded:"The race has ended",
+    levelLabel:"Level", countLabel:"Questions", statusLobby:"Lobby",
+    statusRacing:"Racing", statusFinished:"Finished",
+    error:"Something went wrong. Please try again.",
+    authError:"Anonymous sign-in is not enabled in Firebase.",
+    notFinished:"not finished",
+    removeId:"Remove participant", enterIdToRemove:"Enter the nickname to remove",
+    removedByTeacher:"The teacher removed you from the race. Join again.",
+    qSource:"Question type", sourceBuiltin:"Ready-made levels",
+    orderLabel:"Order", orderSequential:"In order",
+    orderRandom:"Random", playersLabel:"Participants (2–40)",
+    waitingPlayer:"waiting",
+    idOutOfRange:"ID must be from 1 to {max}.",
+    cannotReduce:"Cannot go below the number of joined participants. Remove a participant first.",
+    idTooBig:"ID cannot be larger than the number of participants.",
+    sourceCustom:"My questions", editQuestions:"📚 My sets", setLabel:"Question set",
+    editorTitle:"📚 My sets", copyBuiltin:"✏️ Edit ready-made level", copyWord:"copy", setName:"Set name",
+    newSet:"＋ New set", deleteSet:"Delete set",
+    kanaLabel:"Question (kana)", romajiLabel:"Romaji",
+    addQuestion:"＋ Add question", done:"Done",
+    sampleCsv:"⬇ Sample CSV", importCsv:"⬆ Load from CSV", saveChange:"💾 Save change",
+    cancelEdit:"Cancel", setInfo:"Set: {name} ({n} questions)",
+    loginTeacherId:"Sign in with teacher ID", logout:"Sign out",
+    teacherIdPlaceholder:"Teacher ID (e.g. yamada)",
+    teacherPinPlaceholder:"PIN (6 digits)",
+    createTeacherAccount:"First time (create account)",
+    teacherIdInvalid:"Teacher ID: 3–24 characters (Latin letters, digits, - or _), PIN: 6 digits",
+    teacherWrongPin:"Wrong ID or PIN. If this is your first time, tap “First time (create account)”",
+    teacherIdTaken:"That teacher ID is already taken. Sign in or choose another ID",
+    loggedInAs:"Signed in: {email}",
+    notLoggedIn:"Sign in with your teacher ID so your question sets are saved to your account",
+    shareSet:"🌐 Share in the common library",
+    unshareSet:"🔒 Move to my library",
+    sharedInfo:"Shared set: all teachers can use it",
+    privateInfo:"Set only for you",
+    readOnlyInfo:"Shared set (only the author can edit)",
+    loginToShare:"Sign in with your teacher ID to share a set",
+    editorHint:"Questions are saved in this browser. Maximum 100 questions.",
+    defaultSetName:"My questions", questionsUnit:"questions",
+    emptySet:"This set is empty. Add questions in “My sets”.",
+    badQuestion:"Enter kana and romaji (letters a–z only).",
+    setFull:"Maximum 100 questions.",
+    importError:"Could not load the file.",
+    importOk:"File loaded!",
+    confirmDeleteSet:"Delete this set?"
   }
 };
 /* Language follows the browser automatically: first supported
    language from the browser's preferred list wins (Polish -> PL,
-   Japanese -> JA); anything else defaults to Japanese for students.
+   English -> EN, Japanese -> JA); anything else defaults to
+   Japanese for students.
    The manual toggle changes it only for the current visit. */
 function detectLang(){
   const prefs=[...(navigator.languages||[]), navigator.language||""];
   for(const p of prefs){
     const code=String(p).toLowerCase();
     if(code.startsWith("pl")) return "pl";
+    if(code.startsWith("en")) return "en";
     if(code.startsWith("ja")) return "ja";
   }
   return "ja";
@@ -640,7 +712,8 @@ function applyLang(){
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
     el.placeholder = t(el.dataset.i18nPlaceholder);
   });
-  document.getElementById("langBtn").textContent = lang === "ja" ? "Polski" : "日本語";
+  document.getElementById("langBtn").textContent =
+    lang === "ja" ? "Polski" : lang === "pl" ? "English" : "日本語";
   if (typeof editingQuestionIdx !== "undefined" && editingQuestionIdx != null)
     document.getElementById("qAddBtn").textContent = t("saveChange");
   if (typeof updateCustomInfo === "function") updateCustomInfo();
@@ -651,7 +724,7 @@ function applyLang(){
   renderAll();
 }
 document.getElementById("langBtn").addEventListener("click", () => {
-  lang = lang === "ja" ? "pl" : "ja"; applyLang();
+  lang = lang === "ja" ? "pl" : lang === "pl" ? "en" : "ja"; applyLang();
 });
 
 /* ================= Questions ================= */
