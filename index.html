@@ -1230,6 +1230,20 @@ function queueSetsSync(){
     }catch(e){ /* local copy stays; next change retries */ }
   },800);
 }
+async function writeSharedSet(x){
+  const {ref,set}=fb.fns;
+  const data={name:x.name,level:x.level||1,
+    questionsJson:JSON.stringify(x.questions),
+    ownerUid:fb.uid,updatedAt:Date.now()};
+  try{
+    await set(ref(fb.db,`sharedSets/${x.id}`),data);
+  }catch(e){
+    /* Older Firebase rules reject the level field; retry without
+       it so sharing still works before rules are republished. */
+    const {level,...rest}=data;
+    await set(ref(fb.db,`sharedSets/${x.id}`),rest);
+  }
+}
 let sharedSyncTimer=null;
 function queueSharedSync(){
   if(!fb.db||!fb.user||fb.user.isAnonymous) return;
@@ -1237,12 +1251,8 @@ function queueSharedSync(){
   sharedSyncTimer=setTimeout(async ()=>{
     try{
       const {ref,set}=fb.fns;
-      for(const x of ownSets().filter(y=>y.shared)){
-        await set(ref(fb.db,`sharedSets/${x.id}`),{
-          name:x.name, level:x.level||1, questionsJson:JSON.stringify(x.questions),
-          ownerUid:fb.uid, updatedAt:Date.now()
-        });
-      }
+      for(const x of ownSets().filter(y=>y.shared))
+        await writeSharedSet(x);
     }catch(e){ /* next change retries */ }
   },800);
 }
@@ -1510,10 +1520,7 @@ $("qShareToggleBtn").addEventListener("click",async ()=>{
       set.shared=false;
     }else{
       set.shared=true; set.ownerUid=fb.uid;
-      await fbSet(ref(fb.db,`sharedSets/${set.id}`),{
-        name:set.name, level:set.level||1, questionsJson:JSON.stringify(set.questions),
-        ownerUid:fb.uid, updatedAt:Date.now()
-      });
+      await writeSharedSet(set);
     }
     saveCustomSets(); renderEditor();
     msg("qEditorMsg","","ok");
