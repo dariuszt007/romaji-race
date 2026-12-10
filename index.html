@@ -228,6 +228,7 @@
       <div>
         <label class="f" data-i18n="qCount">もんだい数</label>
         <select id="tCount">
+          <option value="0" data-i18n="countAll">ぜんぶ</option>
           <option value="5">5</option>
           <option value="10" selected>10</option>
           <option value="15">15</option>
@@ -291,8 +292,29 @@
         </div>
       </div>
     </div>
-    <label class="f" data-i18n="setName">セットの なまえ</label>
-    <input type="text" id="qSetName" maxlength="60">
+    <div class="row">
+      <div>
+        <label class="f" data-i18n="setName">セットの なまえ</label>
+        <input type="text" id="qSetName" maxlength="60">
+      </div>
+      <div>
+        <label class="f" data-i18n="level">レベル</label>
+        <select id="qSetLevel">
+          <option value="1" data-i18n="level1">1 やさしい</option>
+          <option value="2" data-i18n="level2">2 ふつう</option>
+          <option value="3" data-i18n="level3">3 むずかしい</option>
+        </select>
+      </div>
+    </div>
+    <div class="btnrow">
+      <select id="qBuiltinLevel" style="max-width:220px">
+        <option value="1" data-i18n="level1">1 やさしい</option>
+        <option value="2" data-i18n="level2">2 ふつう</option>
+        <option value="3" data-i18n="level3">3 むずかしい</option>
+      </select>
+      <button class="ghostbtn" id="qCopyBuiltinBtn" type="button"
+        data-i18n="copyBuiltin">✏️ よういされた レベルを へんしゅう</button>
+    </div>
     <div class="btnrow">
       <button class="ghostbtn" id="qShareToggleBtn" type="button"></button>
       <span class="small" id="qShareInfo"></span>
@@ -354,6 +376,7 @@
         <div>
           <label class="f" data-i18n="qCount">もんだい数</label>
           <select id="rCount">
+            <option value="0" data-i18n="countAll">ぜんぶ</option>
             <option value="5">5</option>
             <option value="10">10</option>
             <option value="15">15</option>
@@ -459,7 +482,7 @@ const I18N = {
     student:"児童", studentDesc:"コードと ニックネームで はいる",
     teacherSetup:"先生：レースを つくる", level:"レベル",
     level1:"1 やさしい", level2:"2 ふつう", level3:"3 むずかしい",
-    qCount:"もんだい数", createRoom:"レースを つくる", back:"もどる",
+    qCount:"もんだい数", countAll:"ぜんぶ", createRoom:"レースを つくる", back:"もどる",
     studentJoin:"児童：レースに はいる", roomCode:"レースコード",
     nickname:"ニックネーム", join:"はいる",
     startRace:"レース スタート！", resetRace:"もういちど", endRace:"おわる",
@@ -493,7 +516,7 @@ const I18N = {
     cannotReduce:"はいっている 人より すくなくは できません。さきに 参加者を けしてください。",
     idTooBig:"IDは 参加人数いかに してください。",
     sourceCustom:"わたしの もんだい", editQuestions:"📚 わたしの セット", setLabel:"セット",
-    editorTitle:"📚 わたしの セット", setName:"セットの なまえ",
+    editorTitle:"📚 わたしの セット", copyBuiltin:"✏️ よういされた レベルを へんしゅう", copyWord:"コピー", setName:"セットの なまえ",
     newSet:"＋ あたらしい セット", deleteSet:"セットを けす",
     kanaLabel:"もんだい（かな）", romajiLabel:"ローマ字",
     addQuestion:"＋ もんだいを たす", done:"できた",
@@ -528,7 +551,7 @@ const I18N = {
     student:"Uczeń", studentDesc:"Wchodzi kodem i nickname",
     teacherSetup:"Nauczyciel: utwórz wyścig", level:"Poziom",
     level1:"1 łatwy", level2:"2 średni", level3:"3 trudny",
-    qCount:"Liczba pytań", createRoom:"Utwórz wyścig", back:"Wróć",
+    qCount:"Liczba pytań", countAll:"Wszystkie", createRoom:"Utwórz wyścig", back:"Wróć",
     studentJoin:"Uczeń: dołącz do wyścigu", roomCode:"Kod wyścigu",
     nickname:"Nickname", join:"Dołącz",
     startRace:"Start wyścigu!", resetRace:"Jeszcze raz", endRace:"Zakończ",
@@ -562,7 +585,7 @@ const I18N = {
     cannotReduce:"Nie można ustawić mniej niż liczba dołączonych uczestników. Najpierw usuń uczestnika.",
     idTooBig:"ID nie może być większe od liczby uczestników.",
     sourceCustom:"Moje pytania", editQuestions:"📚 Moje zestawy", setLabel:"Zestaw pytań",
-    editorTitle:"📚 Moje zestawy", setName:"Nazwa zestawu",
+    editorTitle:"📚 Moje zestawy", copyBuiltin:"✏️ Edytuj gotowy poziom", copyWord:"kopia", setName:"Nazwa zestawu",
     newSet:"＋ Nowy zestaw", deleteSet:"Usuń zestaw",
     kanaLabel:"Pytanie (kana)", romajiLabel:"Romaji",
     addQuestion:"＋ Dodaj pytanie", done:"Gotowe",
@@ -793,10 +816,10 @@ function rememberPlayers(v){
   return n;
 }
 /* Question count and order are remembered the same way. */
-const COUNT_CHOICES=[5,10,15,20];
+const COUNT_CHOICES=[0,5,10,15,20]; /* 0 = all questions */
 function savedCount(){
   const n=Number(localStorage.getItem("romajiRaceCount"));
-  return COUNT_CHOICES.includes(n)?n:10;
+  return COUNT_CHOICES.includes(n)&&localStorage.getItem("romajiRaceCount")!==null?n:10;
 }
 function rememberCount(v){
   const n=COUNT_CHOICES.includes(Number(v))?Number(v):10;
@@ -903,8 +926,9 @@ function renderRoomHead(){
     if(document.activeElement!==$("rSource"))
       $("rSource").value=r.source==="custom"?"custom":"builtin";
     if(document.activeElement!==$("rLevel")) $("rLevel").value=String(r.level||1);
-    if(document.activeElement!==$("rCount") &&
-       [5,10,15,20].includes(r.count)) $("rCount").value=String(r.count);
+    if(document.activeElement!==$("rCount"))
+      $("rCount").value=String(savedCount()===0?0:
+        [5,10,15,20].includes(r.count)?r.count:0);
     if(document.activeElement!==$("rOrder"))
       $("rOrder").value=r.order==="sequential"?"sequential":"random";
     if(document.activeElement!==$("rPlayers"))
@@ -915,7 +939,7 @@ function renderRoomHead(){
     $("rOrder").disabled=lock;
     $("rPlayers").disabled=lock;
     $("rLevel").disabled=lock||custom;
-    $("rCount").disabled=lock||custom;
+    $("rCount").disabled=lock;
     $("editQuestionsRoomBtn").disabled=lock;
   }
   $("startRaceBtn").classList.toggle("hidden", !isTeacher || live || doneRace);
@@ -1065,6 +1089,7 @@ function normalizeSet(x,extra){
     id:String(x.id||newSetId()),
     name:String(x.name||t("defaultSetName")).slice(0,60),
     shared:!!x.shared,
+    level:[1,2,3].includes(Number(x.level))?Number(x.level):1,
     ownerUid:x.ownerUid||null,
     readOnly:!!(extra&&extra.readOnly),
     questions:(Array.isArray(x.questions)?x.questions:[])
@@ -1119,7 +1144,7 @@ function queueSharedSync(){
       const {ref,set}=fb.fns;
       for(const x of ownSets().filter(y=>y.shared)){
         await set(ref(fb.db,`sharedSets/${x.id}`),{
-          name:x.name, questionsJson:JSON.stringify(x.questions),
+          name:x.name, level:x.level||1, questionsJson:JSON.stringify(x.questions),
           ownerUid:fb.uid, updatedAt:Date.now()
         });
       }
@@ -1148,7 +1173,7 @@ async function loadSetsFromFirebase(){
         let questions=[];
         try{ questions=JSON.parse(v.questionsJson||"[]"); }catch(e){}
         others.push(normalizeSet(
-          {id,name:v.name,questions,shared:true,ownerUid:v.ownerUid},
+          {id,name:v.name,level:v.level,questions,shared:true,ownerUid:v.ownerUid},
           {readOnly:true}));
       }
     }
@@ -1163,6 +1188,8 @@ async function loadSetsFromFirebase(){
   }catch(e){ /* keep local sets */ }
 }
 const activeSet = () => customSets[activeSetIdx];
+const setLabel = s =>
+  `${s.shared?"🌐":"🔒"} ${esc(s.name)} (${s.questions.length}) · ${t("level"+(s.level||1))}`;
 let editingQuestionIdx=null;
 function resetQuestionEdit(){
   editingQuestionIdx=null;
@@ -1172,11 +1199,13 @@ function resetQuestionEdit(){
 function renderEditor(){
   const sel=$("qSetSelect");
   sel.innerHTML=customSets.map((s,i)=>
-    `<option value="${i}">${s.shared?"🌐":"🔒"} ${esc(s.name)} (${s.questions.length})</option>`).join("");
+    `<option value="${i}">${setLabel(s)}</option>`).join("");
   sel.value=String(activeSetIdx);
   if(document.activeElement!==$("qSetName"))
     $("qSetName").value=activeSet().name;
   const ro=!!activeSet().readOnly;
+  $("qSetLevel").value=String(activeSet().level||1);
+  $("qSetLevel").disabled=ro;
   $("qSetName").disabled=ro;
   $("qKanaInput").disabled=ro;
   $("qRomajiInput").disabled=ro;
@@ -1245,7 +1274,7 @@ function updateCustomInfo(){
   /* Direct set pickers in the teacher panel and the lobby: the
      teacher chooses the set without opening the editor. */
   const opts=customSets.map((s,i)=>
-    `<option value="${i}">${s.shared?"🌐":"🔒"} ${esc(s.name)} (${s.questions.length})</option>`).join("");
+    `<option value="${i}">${setLabel(s)}</option>`).join("");
   for(const [wrapId,selId,sourceId] of
       [["tSetWrap","tSetSelect","tSource"],["rSetWrap","rSetSelect","rSource"]]){
     const wrap=$(wrapId), sel=$(selId);
@@ -1253,6 +1282,10 @@ function updateCustomInfo(){
     sel.innerHTML=opts;
     sel.value=String(activeSetIdx);
     wrap.classList.toggle("hidden",$(sourceId).value!=="custom");
+  }
+  if($("tSource").value==="custom"){
+    $("tLevel").value=String(activeSet().level||1);
+    $("tLevel").disabled=true;
   }
 }
 for(const selId of ["tSetSelect","rSetSelect"])
@@ -1294,13 +1327,29 @@ $("qSetSelect").addEventListener("change",e=>{
   activeSetIdx=Number(e.target.value)||0;
   saveCustomSets(); renderEditor();
 });
+$("qSetLevel").addEventListener("change",e=>{
+  activeSet().level=Number(e.target.value)||1;
+  saveCustomSets(); renderEditor();
+});
+$("qCopyBuiltinBtn").addEventListener("click",()=>{
+  const level=Number($("qBuiltinLevel").value)||1;
+  customSets.splice(ownSets().length,0,{
+    id:newSetId(),
+    name:`${t("level"+level)} (${t("copyWord")})`,
+    level, shared:false,
+    questions:QUESTIONS[level].slice(0,MAX_CUSTOM_QUESTIONS)
+      .map(q=>[q[0],q[1]])
+  });
+  activeSetIdx=ownSets().length-1;
+  saveCustomSets(); renderEditor();
+  msg("qEditorMsg","","ok");
+});
 $("qSetName").addEventListener("input",e=>{
   activeSet().name=e.target.value.slice(0,60);
   saveCustomSets();
   const sel=$("qSetSelect");
   if(sel.options[activeSetIdx])
-    sel.options[activeSetIdx].textContent=
-      `${activeSet().shared?"🌐":"🔒"} ${activeSet().name} (${activeSet().questions.length})`;
+    sel.options[activeSetIdx].innerHTML=setLabel(activeSet());
 });
 $("qNewSetBtn").addEventListener("click",()=>{
   customSets.push({id:newSetId(),
@@ -1337,7 +1386,7 @@ $("qShareToggleBtn").addEventListener("click",async ()=>{
     }else{
       set.shared=true; set.ownerUid=fb.uid;
       await fbSet(ref(fb.db,`sharedSets/${set.id}`),{
-        name:set.name, questionsJson:JSON.stringify(set.questions),
+        name:set.name, level:set.level||1, questionsJson:JSON.stringify(set.questions),
         ownerUid:fb.uid, updatedAt:Date.now()
       });
     }
@@ -1451,6 +1500,13 @@ $("qImportCsvFile").addEventListener("change",async e=>{
 });
 /* If the teacher edits questions while a room is in the lobby,
    push the updated set into the room so students get it. */
+function effectiveCount(source,choice,level){
+  const n=Number(choice);
+  if(source==="custom")
+    return n===0?activeSet().questions.length
+      :Math.min(n,activeSet().questions.length);
+  return n===0?(QUESTIONS[level]||QUESTIONS[1]).length:n;
+}
 async function syncCustomToRoom(){
   if(state.mode!=="teacher"||!fb.db||!state.room) return;
   if(state.room.source!=="custom") return;
@@ -1460,7 +1516,8 @@ async function syncCustomToRoom(){
   try{
     await update(ref(fb.db,`rooms/${state.roomCode}`),{
       questionsJson:JSON.stringify(activeSet().questions),
-      count:activeSet().questions.length
+      count:effectiveCount("custom",$("rCount").value,activeSet().level||1),
+      level:activeSet().level||1
     });
   }catch(e){ fbError(e,"raceMsg"); }
 }
@@ -1469,7 +1526,8 @@ for(const [srcId,levelId,countId,orderId] of
     [["tSource","tLevel","tCount","tOrder"]]){
   const sync=()=>{
     const custom=$(srcId).value==="custom";
-    $(levelId).disabled=custom; $(countId).disabled=custom;
+    $(levelId).disabled=custom;
+    if(custom) $(levelId).value=String(activeSet().level||1);
   };
   $(srcId).addEventListener("change",()=>{
     sync(); updateCustomInfo();
@@ -1501,8 +1559,12 @@ function setupRaceLocal(resumeQIndex){
     }catch(e){ state.questions=[]; }
     if(!state.questions.length)
       state.questions=pickQuestions(1,state.room.count||10,state.room.seed);
-    else if(!sequential)
-      state.questions=shuffled(state.questions,state.room.seed);
+    else {
+      if(!sequential)
+        state.questions=shuffled(state.questions,state.room.seed);
+      state.questions=state.questions
+        .slice(0,state.room.count||state.questions.length);
+    }
   } else if(sequential) {
     const pool=QUESTIONS[state.room.level]||QUESTIONS[1];
     state.questions=[];
@@ -1800,8 +1862,9 @@ $("createRoomBtn").addEventListener("click", async ()=>{
     }
     state.mode="teacher"; state.myId=null; state.roomCode=code;
     state.players={};
-    state.room={status:"lobby",level:Number($("tLevel").value),
-      count:source==="custom"?activeSet().questions.length:rememberCount($("tCount").value),
+    const raceLevel=source==="custom"?(activeSet().level||1):Number($("tLevel").value);
+    state.room={status:"lobby",level:raceLevel,
+      count:effectiveCount(source,rememberCount($("tCount").value),raceLevel),
       source,order:rememberOrder($("tOrder").value),
       maxPlayers:rememberPlayers($("tPlayers").value),
       questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
@@ -1896,9 +1959,13 @@ for(const [elId,field] of [["rLevel","level"],["rCount","count"]]){
   $(elId).addEventListener("change", async e=>{
     if(state.mode!=="teacher"||!fb.db) return;
     const {ref,update}=fb.fns;
+    const value=field==="count"
+      ? effectiveCount(state.room.source||"builtin",e.target.value,
+          Number($("rLevel").value))
+      : Number(e.target.value);
     try{
       await update(ref(fb.db,`rooms/${state.roomCode}`),
-        {[field]:Number(e.target.value),seed:Math.floor(Math.random()*1e9)});
+        {[field]:value,seed:Math.floor(Math.random()*1e9)});
       if(field==="count") rememberCount(e.target.value);
     }catch(err){ fbError(err,"raceMsg"); }
   });
@@ -1918,8 +1985,10 @@ $("rSource").addEventListener("change", async e=>{
   try{
     await update(ref(fb.db,`rooms/${state.roomCode}`),{
       source,
+      level:source==="custom"?(activeSet().level||1):Number($("rLevel").value),
       questionsJson:source==="custom"?JSON.stringify(activeSet().questions):"",
-      count:source==="custom"?activeSet().questions.length:Number($("rCount").value),
+      count:effectiveCount(source,$("rCount").value,
+        source==="custom"?(activeSet().level||1):Number($("rLevel").value)),
       seed:Math.floor(Math.random()*1e9)
     });
   }catch(err){ fbError(err,"raceMsg"); }
