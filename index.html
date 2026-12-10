@@ -212,7 +212,10 @@
           data-i18n="editQuestions">✏️ もんだいを つくる</button>
       </div>
     </div>
-    <p class="small" id="tCustomInfo"></p>
+    <div id="tSetWrap" class="hidden">
+      <label class="f" data-i18n="setLabel">セット</label>
+      <select id="tSetSelect"></select>
+    </div>
     <div class="row">
       <div>
         <label class="f" data-i18n="level">レベル</label>
@@ -315,6 +318,7 @@
     <div id="qList"></div>
     <div class="btnrow">
       <button class="bigbtn green" id="qEditorBackBtn" type="button" data-i18n="done">できた</button>
+      <button class="ghostbtn" id="qEditorReturnBtn" type="button" data-i18n="back">もどる</button>
     </div>
     <div class="btnrow">
       <button class="ghostbtn" id="qSampleCsvBtn" type="button" data-i18n="sampleCsv">⬇ CSV サンプル</button>
@@ -371,6 +375,10 @@
           <label class="f">&nbsp;</label>
           <button class="ghostbtn" id="editQuestionsRoomBtn" type="button"
             data-i18n="editQuestions">✏️ もんだいを つくる</button>
+        </div>
+        <div id="rSetWrap" class="hidden">
+          <label class="f" data-i18n="setLabel">セット</label>
+          <select id="rSetSelect"></select>
         </div>
       </div>
       <div class="btnrow" id="teacherControls">
@@ -484,8 +492,8 @@ const I18N = {
     idOutOfRange:"IDは 1〜{max} です。",
     cannotReduce:"はいっている 人より すくなくは できません。さきに 参加者を けしてください。",
     idTooBig:"IDは 参加人数いかに してください。",
-    sourceCustom:"わたしの もんだい", editQuestions:"✏️ もんだいを つくる",
-    editorTitle:"✏️ わたしの もんだい", setName:"セットの なまえ",
+    sourceCustom:"わたしの もんだい", editQuestions:"📚 わたしの セット", setLabel:"セット",
+    editorTitle:"📚 わたしの セット", setName:"セットの なまえ",
     newSet:"＋ あたらしい セット", deleteSet:"セットを けす",
     kanaLabel:"もんだい（かな）", romajiLabel:"ローマ字",
     addQuestion:"＋ もんだいを たす", done:"できた",
@@ -553,8 +561,8 @@ const I18N = {
     idOutOfRange:"ID musi być od 1 do {max}.",
     cannotReduce:"Nie można ustawić mniej niż liczba dołączonych uczestników. Najpierw usuń uczestnika.",
     idTooBig:"ID nie może być większe od liczby uczestników.",
-    sourceCustom:"Moje pytania", editQuestions:"✏️ Twórz pytania",
-    editorTitle:"✏️ Moje pytania", setName:"Nazwa zestawu",
+    sourceCustom:"Moje pytania", editQuestions:"📚 Moje zestawy", setLabel:"Zestaw pytań",
+    editorTitle:"📚 Moje zestawy", setName:"Nazwa zestawu",
     newSet:"＋ Nowy zestaw", deleteSet:"Usuń zestaw",
     kanaLabel:"Pytanie (kana)", romajiLabel:"Romaji",
     addQuestion:"＋ Dodaj pytanie", done:"Gotowe",
@@ -1222,6 +1230,7 @@ function renderEditor(){
       [qs[i],qs[j]]=[qs[j],qs[i]];
       saveCustomSets(); renderEditor();
     }));
+  updateCustomInfo();
 }
 function openEditor(returnView){
   editorReturnView=returnView;
@@ -1233,13 +1242,26 @@ function openEditor(returnView){
 $("editQuestionsSetupBtn").addEventListener("click",()=>openEditor("viewTeacherSetup"));
 $("editQuestionsRoomBtn").addEventListener("click",()=>openEditor("viewRace"));
 function updateCustomInfo(){
-  const el=$("tCustomInfo");
-  if(!el) return;
-  el.textContent=$("tSource").value==="custom"
-    ? t("setInfo").replace("{name}",activeSet().name)
-        .replace("{n}",activeSet().questions.length)
-    : "";
+  /* Direct set pickers in the teacher panel and the lobby: the
+     teacher chooses the set without opening the editor. */
+  const opts=customSets.map((s,i)=>
+    `<option value="${i}">${s.shared?"🌐":"🔒"} ${esc(s.name)} (${s.questions.length})</option>`).join("");
+  for(const [wrapId,selId,sourceId] of
+      [["tSetWrap","tSetSelect","tSource"],["rSetWrap","rSetSelect","rSource"]]){
+    const wrap=$(wrapId), sel=$(selId);
+    if(!wrap||!sel) continue;
+    sel.innerHTML=opts;
+    sel.value=String(activeSetIdx);
+    wrap.classList.toggle("hidden",$(sourceId).value!=="custom");
+  }
 }
+for(const selId of ["tSetSelect","rSetSelect"])
+  $(selId).addEventListener("change",async e=>{
+    activeSetIdx=Number(e.target.value)||0;
+    saveCustomSets();
+    updateCustomInfo();
+    if(selId==="rSetSelect") await syncCustomToRoom();
+  });
 $("qEditorBackBtn").addEventListener("click",async ()=>{
   saveCustomSets();
   /* Coming back from the editor means the teacher wants these
@@ -1259,6 +1281,14 @@ $("qEditorBackBtn").addEventListener("click",async ()=>{
   show(editorReturnView);
   renderAll();
   await syncCustomToRoom();
+});
+$("qEditorReturnBtn").addEventListener("click",()=>{
+  /* Plain back to the teacher panel / lobby, without switching
+     the question source. */
+  saveCustomSets();
+  updateCustomInfo();
+  show(editorReturnView);
+  renderAll();
 });
 $("qSetSelect").addEventListener("change",e=>{
   activeSetIdx=Number(e.target.value)||0;
@@ -1873,7 +1903,9 @@ for(const [elId,field] of [["rLevel","level"],["rCount","count"]]){
     }catch(err){ fbError(err,"raceMsg"); }
   });
 }
+$("tSource").addEventListener("change",()=>updateCustomInfo());
 $("rSource").addEventListener("change", async e=>{
+  updateCustomInfo();
   if(state.mode!=="teacher"||!fb.db) return;
   const source=e.target.value;
   if(source==="custom"&&!activeSet().questions.length){
