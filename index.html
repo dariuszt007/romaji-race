@@ -184,8 +184,11 @@
     <h2 data-i18n="teacherSetup">先生：レースを つくる</h2>
     <div class="btnrow">
       <span class="small" id="teacherLoginStatus"></span>
+      <input type="text" id="teacherIdInput" maxlength="24" autocomplete="off"
+             autocapitalize="none" spellcheck="false" style="max-width:220px"
+             data-i18n-placeholder="teacherIdPlaceholder" placeholder="先生ID（れい：yamada）">
       <button class="ghostbtn" id="teacherLoginBtn" type="button"
-        data-i18n="loginMicrosoft">Microsoftで ログイン</button>
+        data-i18n="loginTeacherId">先生IDで ログイン</button>
       <button class="ghostbtn hidden" id="teacherLogoutBtn" type="button"
         data-i18n="logout">ログアウト</button>
     </div>
@@ -483,14 +486,16 @@ const I18N = {
     addQuestion:"＋ もんだいを たす", done:"できた",
     sampleCsv:"⬇ CSV サンプル", importCsv:"⬆ CSVから よむ", saveChange:"💾 へんこうを ほぞん",
     cancelEdit:"やめる", setInfo:"セット：{name}（{n}もん）",
-    loginMicrosoft:"Microsoftで ログイン", logout:"ログアウト",
-    loggedInAs:"ログイン中：{email}", notLoggedIn:"ログインすると もんだいセットが ほぞんされます",
+    loginTeacherId:"先生IDで ログイン", logout:"ログアウト",
+    teacherIdPlaceholder:"先生ID（れい：yamada）",
+    teacherIdInvalid:"先生IDは えいすうじ 3〜24もじで いれてください",
+    loggedInAs:"ログイン中：{email}", notLoggedIn:"先生IDで ログインすると もんだいセットが ほぞんされます",
     shareSet:"🌐 きょうゆう ライブラリに する",
     unshareSet:"🔒 わたしの ライブラリに もどす",
     sharedInfo:"きょうゆう中：すべての 先生が つかえます",
     privateInfo:"わたしだけの セット",
     readOnlyInfo:"きょうゆうセット（へんしゅうは さくしゃだけ）",
-    loginToShare:"きょうゆうするには Microsoftで ログインしてください",
+    loginToShare:"きょうゆうするには 先生IDで ログインしてください",
     editorHint:"もんだいは この ブラウザに ほぞんされます。さいだい 20もん。",
     defaultSetName:"わたしの もんだい", questionsUnit:"もん",
     emptySet:"もんだいが まだ ありません。「もんだいを つくる」から たしてください。",
@@ -546,15 +551,17 @@ const I18N = {
     addQuestion:"＋ Dodaj pytanie", done:"Gotowe",
     sampleCsv:"⬇ Przykładowy CSV", importCsv:"⬆ Wczytaj z CSV", saveChange:"💾 Zapisz zmianę",
     cancelEdit:"Anuluj", setInfo:"Zestaw: {name} ({n} pytań)",
-    loginMicrosoft:"Zaloguj kontem Microsoft", logout:"Wyloguj",
+    loginTeacherId:"Zaloguj ID nauczyciela", logout:"Wyloguj",
+    teacherIdPlaceholder:"ID nauczyciela (np. yamada)",
+    teacherIdInvalid:"ID nauczyciela: 3–24 znaki, litery łacińskie, cyfry, - lub _",
     loggedInAs:"Zalogowano: {email}",
-    notLoggedIn:"Po zalogowaniu zestawy pytań zapisują się na Twoim koncie",
+    notLoggedIn:"Zaloguj się ID nauczyciela, aby zestawy pytań zapisywały się na Twoim koncie",
     shareSet:"🌐 Udostępnij we wspólnej bibliotece",
     unshareSet:"🔒 Przenieś do mojej biblioteki",
     sharedInfo:"Wspólny zestaw: wszyscy nauczyciele mogą go używać",
     privateInfo:"Zestaw tylko dla Ciebie",
     readOnlyInfo:"Wspólny zestaw (edytuje tylko autor)",
-    loginToShare:"Zaloguj się kontem Microsoft, aby udostępnić zestaw",
+    loginToShare:"Zaloguj się ID nauczyciela, aby udostępnić zestaw",
     editorHint:"Pytania zapisują się w tej przeglądarce. Maksymalnie 20 pytań.",
     defaultSetName:"Moje pytania", questionsUnit:"pytań",
     emptySet:"Zestaw jest pusty. Dodaj pytania przyciskiem „Twórz pytania”.",
@@ -584,6 +591,9 @@ function applyLang(){
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach(el => {
     el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
   });
   document.getElementById("langBtn").textContent = lang === "ja" ? "Polski" : "日本語";
   if (typeof editingQuestionIdx !== "undefined" && editingQuestionIdx != null)
@@ -1586,9 +1596,9 @@ async function initFirebase(){
   fb.app=appM.initializeApp(firebaseConfig);
   fb.auth=authM.getAuth(fb.app);
   fb.db=dbM.getDatabase(fb.app);
-  /* Keep an existing sign-in (teacher's Microsoft account or a
-     previous anonymous student session); otherwise sign in
-     anonymously so students need no account. */
+  /* Keep an existing sign-in (teacher ID account or a previous
+     anonymous student session); otherwise sign in anonymously
+     so students need no account. */
   fb.user=await new Promise(resolve=>{
     const unsub=authM.onAuthStateChanged(fb.auth,user=>{
       unsub(); resolve(user);
@@ -1620,26 +1630,46 @@ function renderTeacherLogin(){
   const teacher=fb.user&&!fb.user.isAnonymous;
   status.textContent=teacher
     ? t("loggedInAs").replace("{email}",
-        fb.user.email||fb.user.displayName||"")
+        (fb.user.email||"").replace("@romaji-race.local","")||fb.user.displayName||"")
     : t("notLoggedIn");
   $("teacherLoginBtn").classList.toggle("hidden",!!teacher);
+  $("teacherIdInput").classList.toggle("hidden",!!teacher);
   $("teacherLogoutBtn").classList.toggle("hidden",!teacher);
 }
 $("teacherLoginBtn").addEventListener("click",async ()=>{
   if(!firebaseReady()){
     msg("teacherLoginMsg","⚠️ "+t("noConfig"),"warn"); return;
   }
+  const teacherId=$("teacherIdInput").value.trim().toLowerCase();
+  if(!/^[a-z0-9][a-z0-9_-]{2,23}$/.test(teacherId)){
+    msg("teacherLoginMsg","⚠️ "+t("teacherIdInvalid"),"warn"); return;
+  }
   try{
     await initFirebase();
-    const {OAuthProvider,signInWithPopup}=fb.authFns;
-    const provider=new OAuthProvider("microsoft.com");
-    provider.setCustomParameters({tenant:"organizations"});
-    const cred=await signInWithPopup(fb.auth,provider);
+    /* Teacher ID only, no password asked: the ID maps to a Firebase
+       account created on first use. Anyone who knows the ID can sign
+       in as that teacher (user's decision, 2026-12-10). */
+    const email=`${teacherId}@romaji-race.local`;
+    const password=`romaji-race-teacher-${teacherId}-v1`;
+    const {signInWithEmailAndPassword,createUserWithEmailAndPassword}=fb.authFns;
+    let cred;
+    try{
+      cred=await signInWithEmailAndPassword(fb.auth,email,password);
+    }catch(e){
+      if(e.code==="auth/user-not-found"||e.code==="auth/invalid-credential"||
+         e.code==="auth/invalid-login-credentials")
+        cred=await createUserWithEmailAndPassword(fb.auth,email,password);
+      else throw e;
+    }
     fb.user=cred.user; fb.uid=cred.user.uid;
+    localStorage.setItem("romajiRaceTeacherId",teacherId);
     renderTeacherLogin();
     msg("teacherLoginMsg","","ok");
     await loadSetsFromFirebase();
   }catch(e){ fbError(e,"teacherLoginMsg"); }
+});
+$("teacherIdInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter") $("teacherLoginBtn").click();
 });
 $("teacherLogoutBtn").addEventListener("click",async ()=>{
   try{
@@ -1977,6 +2007,8 @@ $("backHomeBtn").addEventListener("click", goHome);
   if(roomParam) $("sCode").value=roomParam;
   else if(savedCode.length===6) $("sCode").value=savedCode;
   if(savedNickname) $("sNickname").value=savedNickname;
+  const savedTeacherId=localStorage.getItem("romajiRaceTeacherId");
+  if(savedTeacherId) $("teacherIdInput").value=savedTeacherId;
   $("tPlayers").value=String(savedPlayers());
   for(const id of ["tPlayers"])
     $(id).addEventListener("change",e=>{
