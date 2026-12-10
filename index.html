@@ -227,23 +227,7 @@
       </div>
       <div>
         <label class="f" data-i18n="qCount">もんだい数</label>
-        <select id="tCount">
-          <option value="0" data-i18n="countAll">ぜんぶ</option>
-          <option value="5">5</option>
-          <option value="10" selected>10</option>
-          <option value="15">15</option>
-          <option value="20">20</option>
-            <option value="30">30</option>
-            <option value="40">40</option>
-            <option value="50">50</option>
-            <option value="75">75</option>
-            <option value="100">100</option>
-          <option value="30">30</option>
-          <option value="40">40</option>
-          <option value="50">50</option>
-          <option value="75">75</option>
-          <option value="100">100</option>
-        </select>
+        <select id="tCount"></select>
       </div>
       <div>
         <label class="f" data-i18n="orderLabel">じゅんばん</label>
@@ -376,13 +360,7 @@
         </div>
         <div>
           <label class="f" data-i18n="qCount">もんだい数</label>
-          <select id="rCount">
-            <option value="0" data-i18n="countAll">ぜんぶ</option>
-            <option value="5">5</option>
-            <option value="10">10</option>
-            <option value="15">15</option>
-            <option value="20">20</option>
-          </select>
+          <select id="rCount"></select>
         </div>
         <div>
           <label class="f" data-i18n="orderLabel">じゅんばん</label>
@@ -1000,9 +978,12 @@ function renderRoomHead(){
     if(document.activeElement!==$("rSource"))
       $("rSource").value=r.source==="custom"?"custom":"builtin";
     if(document.activeElement!==$("rLevel")) $("rLevel").value=String(r.level||1);
-    if(document.activeElement!==$("rCount"))
+    if(document.activeElement!==$("rCount")){
+      renderCountOptions("rCount",r.source||"builtin",r.level||1);
       $("rCount").value=String(savedCount()===0?0:
-        [5,10,15,20,30,40,50,75,100].includes(r.count)?r.count:0);
+        COUNT_CHOICES.includes(r.count)&&r.count<totalQuestions(r.source||"builtin",r.level||1)
+          ?r.count:0);
+    }
     if(document.activeElement!==$("rOrder"))
       $("rOrder").value=r.order==="sequential"?"sequential":"random";
     if(document.activeElement!==$("rPlayers"))
@@ -1435,6 +1416,7 @@ function updateCustomInfo(){
     $("tLevel").value=String(activeSet().level||1);
     $("tLevel").disabled=true;
   }
+  renderCountOptions("tCount",$("tSource").value,Number($("tLevel").value));
 }
 for(const selId of ["tSetSelect","rSetSelect"])
   $(selId).addEventListener("change",async e=>{
@@ -1637,14 +1619,24 @@ function raceQuestionsJson(source,level){
   const edited=editedBuiltin(level);
   return edited?JSON.stringify(edited.questions):"";
 }
-function effectiveCount(source,choice,level){
-  const n=Number(choice);
-  if(source==="custom")
-    return n===0?activeSet().questions.length
-      :Math.min(n,activeSet().questions.length);
+function totalQuestions(source,level){
+  if(source==="custom") return activeSet().questions.length;
   const edited=editedBuiltin(level);
-  const total=edited?edited.questions.length
+  return edited?edited.questions.length
     :(QUESTIONS[level]||QUESTIONS[1]).length;
+}
+function renderCountOptions(selId,source,level){
+  const sel=$(selId); if(!sel) return;
+  const total=totalQuestions(source,level);
+  const current=sel.value;
+  const choices=COUNT_CHOICES.filter(n=>n===0||n<total);
+  sel.innerHTML=choices.map(n=>
+    `<option value="${n}">${n===0?`${t("countAll")} (${total})`:n}</option>`).join("");
+  sel.value=choices.includes(Number(current))?current:
+    String(choices.includes(savedCount())?savedCount():0);
+}
+function effectiveCount(source,choice,level){
+  const n=Number(choice), total=totalQuestions(source,level);
   return n===0?total:Math.min(n,total);
 }
 async function syncCustomToRoom(){
@@ -2127,6 +2119,7 @@ for(const [elId,field] of [["rLevel","level"],["rCount","count"]]){
   });
 }
 $("tSource").addEventListener("change",()=>updateCustomInfo());
+$("tLevel").addEventListener("change",()=>updateCustomInfo());
 $("rSource").addEventListener("change", async e=>{
   updateCustomInfo();
   if(state.mode!=="teacher"||!fb.db) return;
