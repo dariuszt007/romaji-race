@@ -65,15 +65,26 @@
   .btnrow{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}
   .roomcode{font-size:clamp(34px,7vw,56px);font-weight:900;letter-spacing:.18em;text-align:center;
     background:#f2f9ff;border:3px dashed var(--blue);border-radius:16px;padding:10px 6px;margin:8px 0}
-  #roomCard.compact{padding:10px 16px}
+  #roomCard.compact{padding:10px 16px;display:grid;
+    grid-template-columns:1fr auto;column-gap:16px;align-items:center}
+  #roomCard.compact .roomcode{grid-column:1;justify-self:start}
+  #roomCard.compact #roomStats{grid-column:1}
+  #roomCard.compact #teacherControls{grid-column:2;grid-row:1/3;
+    justify-content:flex-end;margin-top:0}
+  #roomCard.compact #raceMsg{grid-column:1/-1}
+  @media (max-width:760px){
+    #roomCard.compact{grid-template-columns:1fr}
+    #roomCard.compact #teacherControls{grid-column:1;grid-row:auto;
+      justify-content:flex-start}
+  }
   #roomCard.compact .roomcode{font-size:20px;letter-spacing:.14em;border-width:2px;
     border-radius:10px;padding:4px 6px;margin:2px 0;display:inline-block}
   #roomCard.compact .codelabel{display:none}
   #roomCard.compact .statline{margin:4px 0}
   #roomCard.compact .btnrow{margin-top:8px}
   .lane .who .detail{color:var(--muted);font-weight:700;font-size:11px;display:block;
-    overflow:hidden;text-overflow:ellipsis}
-  .tracks.racing .lane .who{width:150px;font-size:15px}
+    white-space:normal;line-height:1.35}
+  .tracks.racing .lane .who{width:200px;font-size:15px;white-space:normal}
   .tracks.racing .road{height:32px}
   .tracks.racing .car{font-size:26px}
   .tracks.racing .lane .pct{width:64px;font-size:15px;color:var(--ink)}
@@ -786,9 +797,13 @@ document.querySelectorAll("[data-back]").forEach(b =>
   b.addEventListener("click", () => show("viewHome")));
 $("modeStudent").addEventListener("click", () => show("viewStudentJoin"));
 
-function msg(elId, text, kind){
+const msgTimers={};
+function msg(elId, text, kind, autoHideMs){
   const el=$(elId);
+  if(msgTimers[elId]){ clearTimeout(msgTimers[elId]); msgTimers[elId]=null; }
   el.innerHTML = text ? `<div class="notice ${kind||"warn"}">${text}</div>` : "";
+  if(text && autoHideMs)
+    msgTimers[elId]=setTimeout(()=>{ el.innerHTML=""; msgTimers[elId]=null; }, autoHideMs);
 }
 const esc = s => String(s).replace(/[&<>"']/g, c =>
   ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1845,8 +1860,8 @@ $("removeIdBtn").addEventListener("click", async ()=>{
 });
 $("copyLinkBtn").addEventListener("click", async ()=>{
   const url=`${location.origin}${location.pathname}?room=${state.roomCode}`;
-  try{ await navigator.clipboard.writeText(url); msg("raceMsg","✅ "+t("copied")+" "+url,"ok"); }
-  catch(e){ msg("raceMsg",url,"ok"); }
+  try{ await navigator.clipboard.writeText(url); msg("raceMsg","✅ "+t("copied")+" "+url,"ok",4000); }
+  catch(e){ msg("raceMsg",url,"ok",8000); }
 });
 
 /* ---- student ---- */
