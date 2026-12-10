@@ -1115,6 +1115,16 @@ function loadCustomSets(){
   if(!(activeSetIdx>=0)) activeSetIdx=0;
 }
 function ownSets(){ return customSets.filter(x=>!x.readOnly); }
+function clearLocalSets(){
+  /* After logout the teacher's private sets must not stay visible
+     on this device; they live on the account and return at login. */
+  customSets=[{id:newSetId(),name:t("defaultSetName")+" 1",level:1,questions:[]}];
+  activeSetIdx=0;
+  localStorage.removeItem("romajiRaceCustomSets");
+  localStorage.removeItem("romajiRaceActiveSet");
+  localStorage.removeItem("romajiRaceSetsOwner");
+  renderEditor(); updateCustomInfo();
+}
 function saveCustomSets(){
   localStorage.setItem("romajiRaceCustomSets",JSON.stringify(ownSets()));
   localStorage.setItem("romajiRaceActiveSet",String(activeSetIdx));
@@ -1156,7 +1166,9 @@ async function loadSetsFromFirebase(){
   try{
     const {ref,get}=fb.fns;
     const snap=await get(ref(fb.db,`teachers/${fb.uid}/questionSets`));
-    let mine=ownSets();
+    const prevOwner=localStorage.getItem("romajiRaceSetsOwner");
+    let mine=(prevOwner&&prevOwner!==fb.uid)?[]:ownSets();
+    localStorage.setItem("romajiRaceSetsOwner",fb.uid);
     if(snap.exists()&&snap.val().setsJson){
       const raw=JSON.parse(snap.val().setsJson);
       if(Array.isArray(raw)&&raw.length)
@@ -1791,6 +1803,7 @@ $("teacherLogoutBtn").addEventListener("click",async ()=>{
     await fb.authFns.signOut(fb.auth);
     const cred=await fb.authFns.signInAnonymously(fb.auth);
     fb.user=cred.user; fb.uid=cred.user.uid;
+    clearLocalSets();
     renderTeacherLogin();
   }catch(e){ fbError(e,"teacherLoginMsg"); }
 });
