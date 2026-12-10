@@ -187,8 +187,13 @@
       <input type="text" id="teacherIdInput" maxlength="24" autocomplete="off"
              autocapitalize="none" spellcheck="false" style="max-width:220px"
              data-i18n-placeholder="teacherIdPlaceholder" placeholder="先生ID（れい：yamada）">
+      <input type="password" id="teacherPinInput" maxlength="6" autocomplete="off"
+             inputmode="numeric" pattern="[0-9]*" spellcheck="false" style="max-width:130px"
+             data-i18n-placeholder="teacherPinPlaceholder" placeholder="PIN（6けた）">
       <button class="ghostbtn" id="teacherLoginBtn" type="button"
         data-i18n="loginTeacherId">先生IDで ログイン</button>
+      <button class="ghostbtn" id="teacherCreateBtn" type="button"
+        data-i18n="createTeacherAccount">はじめての先生（アカウント作成）</button>
       <button class="ghostbtn hidden" id="teacherLogoutBtn" type="button"
         data-i18n="logout">ログアウト</button>
     </div>
@@ -488,7 +493,11 @@ const I18N = {
     cancelEdit:"やめる", setInfo:"セット：{name}（{n}もん）",
     loginTeacherId:"先生IDで ログイン", logout:"ログアウト",
     teacherIdPlaceholder:"先生ID（れい：yamada）",
-    teacherIdInvalid:"先生IDは えいすうじ 3〜24もじで いれてください",
+    teacherPinPlaceholder:"PIN（6けた）",
+    createTeacherAccount:"はじめての先生（アカウント作成）",
+    teacherIdInvalid:"先生IDは えいすうじ 3〜24もじ、PINは すうじ6けたで いれてください",
+    teacherWrongPin:"IDか PINが ちがいます。はじめての先生は アカウント作成を おしてください",
+    teacherIdTaken:"その先生IDは もう つかわれています。ログインするか、べつのIDにしてください",
     loggedInAs:"ログイン中：{email}", notLoggedIn:"先生IDで ログインすると もんだいセットが ほぞんされます",
     shareSet:"🌐 きょうゆう ライブラリに する",
     unshareSet:"🔒 わたしの ライブラリに もどす",
@@ -553,7 +562,11 @@ const I18N = {
     cancelEdit:"Anuluj", setInfo:"Zestaw: {name} ({n} pytań)",
     loginTeacherId:"Zaloguj ID nauczyciela", logout:"Wyloguj",
     teacherIdPlaceholder:"ID nauczyciela (np. yamada)",
-    teacherIdInvalid:"ID nauczyciela: 3–24 znaki, litery łacińskie, cyfry, - lub _",
+    teacherPinPlaceholder:"PIN (6 cyfr)",
+    createTeacherAccount:"Pierwszy raz (utwórz konto)",
+    teacherIdInvalid:"ID nauczyciela: 3–24 znaki (litery łacińskie, cyfry, - lub _), PIN: 6 cyfr",
+    teacherWrongPin:"Błędne ID albo PIN. Jeśli jesteś tu pierwszy raz, kliknij „Pierwszy raz (utwórz konto)”",
+    teacherIdTaken:"To ID nauczyciela jest już zajęte. Zaloguj się albo wybierz inne ID",
     loggedInAs:"Zalogowano: {email}",
     notLoggedIn:"Zaloguj się ID nauczyciela, aby zestawy pytań zapisywały się na Twoim koncie",
     shareSet:"🌐 Udostępnij we wspólnej bibliotece",
@@ -1633,44 +1646,54 @@ function renderTeacherLogin(){
         (fb.user.email||"").replace("@romaji-race.local","")||fb.user.displayName||"")
     : t("notLoggedIn");
   $("teacherLoginBtn").classList.toggle("hidden",!!teacher);
+  $("teacherCreateBtn").classList.toggle("hidden",!!teacher);
   $("teacherIdInput").classList.toggle("hidden",!!teacher);
+  $("teacherPinInput").classList.toggle("hidden",!!teacher);
   $("teacherLogoutBtn").classList.toggle("hidden",!teacher);
 }
-$("teacherLoginBtn").addEventListener("click",async ()=>{
+async function teacherAuth(create){
   if(!firebaseReady()){
     msg("teacherLoginMsg","⚠️ "+t("noConfig"),"warn"); return;
   }
   const teacherId=$("teacherIdInput").value.trim().toLowerCase();
-  if(!/^[a-z0-9][a-z0-9_-]{2,23}$/.test(teacherId)){
+  const pin=$("teacherPinInput").value.replace(/[^0-9]/g,"");
+  if(!/^[a-z0-9][a-z0-9_-]{2,23}$/.test(teacherId)||!/^[0-9]{6}$/.test(pin)){
     msg("teacherLoginMsg","⚠️ "+t("teacherIdInvalid"),"warn"); return;
   }
   try{
     await initFirebase();
-    /* Teacher ID only, no password asked: the ID maps to a Firebase
-       account created on first use. Anyone who knows the ID can sign
-       in as that teacher (user's decision, 2026-12-10). */
+    /* Teacher ID + 6-digit PIN maps to a Firebase account; the PIN
+       is the account password, so knowing the ID alone is not enough. */
     const email=`${teacherId}@romaji-race.local`;
-    const password=`romaji-race-teacher-${teacherId}-v1`;
+    const password=`romaji-race-${teacherId}-${pin}`;
     const {signInWithEmailAndPassword,createUserWithEmailAndPassword}=fb.authFns;
-    let cred;
-    try{
-      cred=await signInWithEmailAndPassword(fb.auth,email,password);
-    }catch(e){
-      if(e.code==="auth/user-not-found"||e.code==="auth/invalid-credential"||
-         e.code==="auth/invalid-login-credentials")
-        cred=await createUserWithEmailAndPassword(fb.auth,email,password);
-      else throw e;
-    }
+    const cred=create
+      ? await createUserWithEmailAndPassword(fb.auth,email,password)
+      : await signInWithEmailAndPassword(fb.auth,email,password);
     fb.user=cred.user; fb.uid=cred.user.uid;
     localStorage.setItem("romajiRaceTeacherId",teacherId);
+    $("teacherPinInput").value="";
     renderTeacherLogin();
     msg("teacherLoginMsg","","ok");
     await loadSetsFromFirebase();
-  }catch(e){ fbError(e,"teacherLoginMsg"); }
+  }catch(e){
+    if(e.code==="auth/email-already-in-use")
+      msg("teacherLoginMsg","⚠️ "+t("teacherIdTaken"),"warn");
+    else if(e.code==="auth/invalid-credential"||e.code==="auth/user-not-found"||
+            e.code==="auth/wrong-password"||e.code==="auth/invalid-login-credentials")
+      msg("teacherLoginMsg","⚠️ "+t("teacherWrongPin"),"warn");
+    else fbError(e,"teacherLoginMsg");
+  }
+}
+$("teacherLoginBtn").addEventListener("click",()=>teacherAuth(false));
+$("teacherCreateBtn").addEventListener("click",()=>teacherAuth(true));
+$("teacherPinInput").addEventListener("input",e=>{
+  e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6);
 });
-$("teacherIdInput").addEventListener("keydown",e=>{
-  if(e.key==="Enter") $("teacherLoginBtn").click();
-});
+for(const id of ["teacherIdInput","teacherPinInput"])
+  $(id).addEventListener("keydown",e=>{
+    if(e.key==="Enter") $("teacherLoginBtn").click();
+  });
 $("teacherLogoutBtn").addEventListener("click",async ()=>{
   try{
     await fb.authFns.signOut(fb.auth);
