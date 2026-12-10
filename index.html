@@ -249,7 +249,7 @@
       <div>
         <label class="f" data-i18n="roomCode">レースコード</label>
         <input type="text" id="sCode" maxlength="6" autocomplete="off"
-               autocapitalize="characters" spellcheck="false" placeholder="ABC123">
+               inputmode="numeric" pattern="[0-9]*" spellcheck="false" placeholder="123456">
       </div>
       <div>
         <label class="f" data-i18n="nickname">ニックネーム</label>
@@ -1649,9 +1649,10 @@ $("teacherLogoutBtn").addEventListener("click",async ()=>{
     renderTeacherLogin();
   }catch(e){ fbError(e,"teacherLoginMsg"); }
 });
-const CODE_CHARS="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function newRoomCode(){
-  let s=""; for(let i=0;i<6;i++) s+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)];
+  /* 6 digits, first one never zero, easy for students to type */
+  let s=String(1+Math.floor(Math.random()*9));
+  for(let i=0;i<5;i++) s+=Math.floor(Math.random()*10);
   return s;
 }
 let lastRaceKey="";
@@ -1867,10 +1868,13 @@ $("copyLinkBtn").addEventListener("click", async ()=>{
 });
 
 /* ---- student ---- */
+$("sCode").addEventListener("input", e=>{
+  e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6);
+});
 $("joinBtn").addEventListener("click", async ()=>{
-  const code=$("sCode").value.trim().toUpperCase();
+  const code=$("sCode").value.replace(/[^0-9]/g,"");
   const nickname=$("sNickname").value.trim().replace(/\s+/g," ").slice(0,12);
-  if(!/^[A-Z0-9]{6}$/.test(code)||!nickname||/[<>&"']/.test(nickname)){
+  if(!/^[0-9]{6}$/.test(code)||!nickname||/[<>&"']/.test(nickname)){
     msg("studentJoinMsg","⚠️ "+t("enterCodeId"),"warn"); return;
   }
   if(!firebaseReady()){ msg("studentJoinMsg","⚠️ "+t("noConfig"),"warn"); return; }
@@ -1967,11 +1971,11 @@ $("backHomeBtn").addEventListener("click", goHome);
 /* ================= Init ================= */
 (function init(){
   const params=new URLSearchParams(location.search);
-  const roomParam=(params.get("room")||"").toUpperCase();
-  const savedCode=localStorage.getItem("romajiRaceCode");
+  const roomParam=(params.get("room")||"").replace(/[^0-9]/g,"").slice(0,6);
+  const savedCode=(localStorage.getItem("romajiRaceCode")||"").replace(/[^0-9]/g,"").slice(0,6);
   const savedNickname=localStorage.getItem("romajiRaceNickname");
   if(roomParam) $("sCode").value=roomParam;
-  else if(savedCode) $("sCode").value=savedCode;
+  else if(savedCode.length===6) $("sCode").value=savedCode;
   if(savedNickname) $("sNickname").value=savedNickname;
   $("tPlayers").value=String(savedPlayers());
   for(const id of ["tPlayers"])
