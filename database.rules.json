@@ -24,7 +24,7 @@
       }
     },
     "sharedSets": {
-      ".read": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous'",
+      ".read": "auth != null",
       "$setId": {
         ".write": "auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid))",
         "name": {

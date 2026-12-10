@@ -482,7 +482,7 @@ const I18N = {
     student:"児童", studentDesc:"コードと ニックネームで はいる",
     teacherSetup:"先生：レースを つくる", level:"レベル",
     level1:"1 やさしい", level2:"2 ふつう", level3:"3 むずかしい",
-    qCount:"もんだい数", countAll:"ぜんぶ", createRoom:"レースを つくる", back:"もどる",
+    qCount:"もんだい数", countAll:"ぜんぶ", noPublicSets:"きょうゆうセットは ありません", createRoom:"レースを つくる", back:"もどる",
     studentJoin:"児童：レースに はいる", roomCode:"レースコード",
     nickname:"ニックネーム", join:"はいる",
     startRace:"レース スタート！", resetRace:"もういちど", endRace:"おわる",
@@ -551,7 +551,7 @@ const I18N = {
     student:"Uczeń", studentDesc:"Wchodzi kodem i nickname",
     teacherSetup:"Nauczyciel: utwórz wyścig", level:"Poziom",
     level1:"1 łatwy", level2:"2 średni", level3:"3 trudny",
-    qCount:"Liczba pytań", countAll:"Wszystkie", createRoom:"Utwórz wyścig", back:"Wróć",
+    qCount:"Liczba pytań", countAll:"Wszystkie", noPublicSets:"Brak publicznych zestawów", createRoom:"Utwórz wyścig", back:"Wróć",
     studentJoin:"Uczeń: dołącz do wyścigu", roomCode:"Kod wyścigu",
     nickname:"Nickname", join:"Dołącz",
     startRace:"Start wyścigu!", resetRace:"Jeszcze raz", endRace:"Zakończ",
@@ -1210,7 +1210,38 @@ async function loadSetsFromFirebase(){
     queueSharedSync();
   }catch(e){ /* keep local sets */ }
 }
+async function loadPublicSets(){
+  if(!fb.db||teacherLoggedIn()) return;
+  try{
+    const {ref,get}=fb.fns;
+    const snap=await get(ref(fb.db,"sharedSets"));
+    const pub=[];
+    if(snap.exists())
+      for(const [id,v] of Object.entries(snap.val()||{})){
+        if(!v) continue;
+        let questions=[];
+        try{ questions=JSON.parse(v.questionsJson||"[]"); }catch(e){}
+        pub.push(normalizeSet(
+          {id,name:v.name,level:v.level,questions,shared:true,ownerUid:v.ownerUid},
+          {readOnly:true}));
+      }
+    customSets=pub.length?pub:
+      [{id:newSetId(),name:t("defaultSetName")+" 1",level:1,questions:[]}];
+    activeSetIdx=0;
+    renderEditor(); updateCustomInfo();
+  }catch(e){ /* rules may not allow public read yet */ }
+}
 const activeSet = () => customSets[activeSetIdx];
+const teacherLoggedIn=()=>!!(fb.user&&!fb.user.isAnonymous);
+function visibleSetOptions(){
+  /* Logged out: only public (shared) sets are visible. */
+  const list=customSets.map((s,i)=>[s,i])
+    .filter(([s])=>teacherLoggedIn()||s.shared);
+  if(!list.length)
+    return `<option value="-1">${t("noPublicSets")}</option>`;
+  return list.map(([s,i])=>
+    `<option value="${i}">${setLabel(s)}</option>`).join("");
+}
 const setLabel = s =>
   `${s.builtinLevel?"📗":s.shared?"🌐":"🔒"} ${esc(s.name)} (${s.questions.length}) · ${t("level"+(s.level||1))}`;
 let editingQuestionIdx=null;
@@ -1221,9 +1252,12 @@ function resetQuestionEdit(){
 }
 function renderEditor(){
   const sel=$("qSetSelect");
-  sel.innerHTML=customSets.map((s,i)=>
-    `<option value="${i}">${setLabel(s)}</option>`).join("");
+  sel.innerHTML=visibleSetOptions();
   sel.value=String(activeSetIdx);
+  if(sel.value!==String(activeSetIdx)&&sel.options.length)
+    sel.selectedIndex=0;
+  $("qNewSetBtn").disabled=!teacherLoggedIn();
+  $("qCopyBuiltinBtn").disabled=!teacherLoggedIn();
   if(document.activeElement!==$("qSetName"))
     $("qSetName").value=activeSet().name;
   const ro=!!activeSet().readOnly;
@@ -1296,14 +1330,15 @@ $("editQuestionsRoomBtn").addEventListener("click",()=>openEditor("viewRace"));
 function updateCustomInfo(){
   /* Direct set pickers in the teacher panel and the lobby: the
      teacher chooses the set without opening the editor. */
-  const opts=customSets.map((s,i)=>
-    `<option value="${i}">${setLabel(s)}</option>`).join("");
+  const opts=visibleSetOptions();
   for(const [wrapId,selId,sourceId] of
       [["tSetWrap","tSetSelect","tSource"],["rSetWrap","rSetSelect","rSource"]]){
     const wrap=$(wrapId), sel=$(selId);
     if(!wrap||!sel) continue;
     sel.innerHTML=opts;
     sel.value=String(activeSetIdx);
+    if(sel.value!==String(activeSetIdx)&&sel.options.length)
+      sel.selectedIndex=0;
     wrap.classList.toggle("hidden",$(sourceId).value!=="custom");
   }
   if($("tSource").value==="custom"){
@@ -1313,7 +1348,7 @@ function updateCustomInfo(){
 }
 for(const selId of ["tSetSelect","rSetSelect"])
   $(selId).addEventListener("change",async e=>{
-    activeSetIdx=Number(e.target.value)||0;
+    activeSetIdx=Math.max(0,Number(e.target.value)||0);
     saveCustomSets();
     updateCustomInfo();
     if(selId==="rSetSelect") await syncCustomToRoom();
@@ -1347,7 +1382,7 @@ $("qEditorReturnBtn").addEventListener("click",()=>{
   renderAll();
 });
 $("qSetSelect").addEventListener("change",e=>{
-  activeSetIdx=Number(e.target.value)||0;
+  activeSetIdx=Math.max(0,Number(e.target.value)||0);
   saveCustomSets(); renderEditor();
 });
 $("qSetLevel").addEventListener("change",e=>{
@@ -1376,8 +1411,8 @@ $("qSetName").addEventListener("input",e=>{
   activeSet().name=e.target.value.slice(0,60);
   saveCustomSets();
   const sel=$("qSetSelect");
-  if(sel.options[activeSetIdx])
-    sel.options[activeSetIdx].innerHTML=setLabel(activeSet());
+  const opt=[...sel.options].find(o=>o.value===String(activeSetIdx));
+  if(opt) opt.innerHTML=setLabel(activeSet());
 });
 $("qNewSetBtn").addEventListener("click",()=>{
   customSets.push({id:newSetId(),
@@ -1750,15 +1785,19 @@ async function initFirebase(){
     fb.user=cred.user;
   }
   fb.uid=fb.user.uid;
+  if(fb.user&&!fb.user.isAnonymous) loadSetsFromFirebase();
   authM.onAuthStateChanged(fb.auth,user=>{
     fb.user=user; fb.uid=user?user.uid:null;
     /* Logged out (anonymous): never keep a teacher's private sets
        on this device, even if an older version left them behind. */
-    if(user&&user.isAnonymous&&
-       (localStorage.getItem("romajiRaceSetsOwner")||
-        !localStorage.getItem("romajiRacePrivacyV2")))
-      clearLocalSets();
+    if(user&&user.isAnonymous){
+      if(localStorage.getItem("romajiRaceSetsOwner")||
+         !localStorage.getItem("romajiRacePrivacyV2"))
+        clearLocalSets();
+      loadPublicSets();
+    }
     renderTeacherLogin();
+    updateCustomInfo();
   });
   dbM.onValue(dbM.ref(fb.db,".info/serverTimeOffset"), snap=>{
     state.serverOffset=snap.val()||0;
@@ -1834,6 +1873,7 @@ $("teacherLogoutBtn").addEventListener("click",async ()=>{
     const cred=await fb.authFns.signInAnonymously(fb.auth);
     fb.user=cred.user; fb.uid=cred.user.uid;
     clearLocalSets();
+    loadPublicSets();
     renderTeacherLogin();
   }catch(e){ fbError(e,"teacherLoginMsg"); }
 });
