@@ -355,7 +355,7 @@
       <div class="center small codelabel" data-i18n="roomCode">レースコード</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap">
         <div class="roomcode" id="roomCodeText">------</div>
-        <div id="qrInline" style="background:#fff;padding:8px;border-radius:12px"></div>
+        <div id="qrInline" style="background:#fff;padding:8px;border-radius:12px;cursor:pointer" title="QR"></div>
       </div>
       <div class="statline" id="roomStats"></div>
       <div class="row hidden" id="teacherSettings">
@@ -2303,6 +2303,7 @@ $("qrBtn").addEventListener("click", async ()=>{
       correctLevel:window.QRCode.CorrectLevel.M});
   }catch(e){ $("qrBox").textContent=url; }
 });
+$("qrInline").addEventListener("click",()=>$("qrBtn").click());
 $("qrCloseBtn").addEventListener("click",()=>$("qrOverlay").classList.add("hidden"));
 $("qrOverlay").addEventListener("click",e=>{
   if(e.target===$("qrOverlay")) $("qrOverlay").classList.add("hidden");
