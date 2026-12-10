@@ -1491,7 +1491,7 @@ function updateCustomInfo(){
     const prev=sel.value;
     sel.innerHTML=visibleSetOptions($(sourceId).value,Number($(levelId).value));
     const values=[...sel.options].map(o=>o.value);
-    sel.value=prev==="-2"&&values.includes("-2")?"-2":
+    sel.value=(prev==="-2"||prev==="")&&values.includes("-2")?"-2":
       values.includes(String(activeSetIdx))?String(activeSetIdx):values[0];
     wrap.classList.remove("hidden");
   }
