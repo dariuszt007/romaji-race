@@ -352,10 +352,12 @@
   <!-- ===== LOBBY / RACE / RESULTS ===== -->
   <section id="viewRace" class="hidden">
     <div class="card" id="roomCard">
+      <div id="codeWrap">
       <div class="center small codelabel" data-i18n="roomCode">レースコード</div>
       <div style="display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap">
         <div class="roomcode" id="roomCodeText">------</div>
         <div id="qrInline" style="background:#fff;padding:8px;border-radius:12px;cursor:pointer" title="QR"></div>
+      </div>
       </div>
       <div class="statline" id="roomStats"></div>
       <div class="row hidden" id="teacherSettings">
@@ -1020,6 +1022,9 @@ async function renderInlineQr(){
 }
 function renderRoomHead(){
   $("roomCodeText").textContent = state.roomCode||"------";
+  /* code + QR beside it only in the lobby; QR button stays */
+  $("codeWrap").classList.toggle("hidden",
+    !!(state.room&&state.room.status&&state.room.status!=="lobby"));
   const n = Object.keys(state.players).length;
   const r = state.room||{};
   const statusText = r.status==="racing"||r.status==="countdown" ? t("statusRacing")
