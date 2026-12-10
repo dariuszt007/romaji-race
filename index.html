@@ -1068,7 +1068,7 @@ function renderRoomHead(){
   $("endRaceBtn").classList.toggle("hidden", !isTeacher || r.status!=="racing");
   $("csvBtn").classList.add("hidden");
   $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0 || live || doneRace);
-  $("copyLinkBtn").classList.toggle("hidden", state.mode!=="teacher" || live || doneRace);
+  $("copyLinkBtn").classList.add("hidden"); /* students join by QR */
   $("qrBtn").classList.toggle("hidden", state.mode!=="teacher" || live || doneRace);
   /* after the finish the big home button under the results replaces Leave */
   $("leaveBtn").classList.toggle("hidden", doneRace);
