@@ -896,6 +896,7 @@ async function loadPlayersFromAccount(){
   const tid=localStorage.getItem("romajiRaceTeacherId");
   const local=tid?localStorage.getItem("romajiRacePlayers_"+tid):null;
   if(local) rememberPlayersLocal(local);
+  else if(tid) rememberPlayersLocal($("tPlayers").value); /* first login: adopt current */
   if(!fb.db||!fb.user||fb.user.isAnonymous) return;
   try{
     const {ref,get}=fb.fns;
