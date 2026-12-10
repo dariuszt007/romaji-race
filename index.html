@@ -352,7 +352,11 @@
   <!-- ===== LOBBY / RACE / RESULTS ===== -->
   <section id="viewRace" class="hidden">
     <div class="card" id="roomCard">
-      <div class="roomcode hidden" id="roomCodeText">------</div>
+      <div class="center small codelabel" data-i18n="roomCode">レースコード</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap">
+        <div class="roomcode" id="roomCodeText">------</div>
+        <div id="qrInline" style="background:#fff;padding:8px;border-radius:12px"></div>
+      </div>
       <div class="statline" id="roomStats"></div>
       <div class="row hidden" id="teacherSettings">
         <div>
@@ -991,6 +995,29 @@ function renderAll(){
   if($("viewRace").classList.contains("hidden")) return;
   renderRoomHead(); renderTracks(); renderQuestion(); renderResults();
 }
+let inlineQrFor=null;
+async function renderInlineQr(){
+  const box=$("qrInline"); if(!box) return;
+  if(state.mode!=="teacher"||!state.roomCode||(state.room&&state.room.status&&state.room.status!=="lobby")){ box.style.display="none"; return; }
+  box.style.display="";
+  if(inlineQrFor===state.roomCode) return;
+  inlineQrFor=state.roomCode;
+  const url=`${location.origin}${location.pathname}?room=${state.roomCode}`;
+  box.innerHTML="";
+  try{
+    if(!window.QRCode){
+      await new Promise((res,rej)=>{
+        const sc=document.createElement("script");
+        sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        sc.onload=res; sc.onerror=rej; document.head.appendChild(sc);
+      });
+    }
+    if(inlineQrFor!==state.roomCode) return;
+    box.innerHTML="";
+    new window.QRCode(box,{text:url,width:150,height:150,
+      correctLevel:window.QRCode.CorrectLevel.M});
+  }catch(e){ box.textContent=url; }
+}
 function renderRoomHead(){
   $("roomCodeText").textContent = state.roomCode||"------";
   const n = Object.keys(state.players).length;
@@ -1015,11 +1042,7 @@ function renderRoomHead(){
       `<span class="chip"><b>${statusText}</b></span>`+
       (state.myId?`<span class="chip">${carFor(state.myId)} <b>${esc(state.myNickname||"")}</b></span>`:"");
   }
-  if(state.mode==="teacher"){
-    $("roomStats").innerHTML+=
-      `<button class="chip" id="qrBtnTop" type="button" style="cursor:pointer;font:inherit">QR</button>`;
-    $("qrBtnTop").addEventListener("click",()=>$("qrBtn").click());
-  }
+  renderInlineQr();
   const isTeacher = state.mode==="teacher";
   /* during the race the tracks come first: no question settings on screen;
      after the finish the settings move below the results */
