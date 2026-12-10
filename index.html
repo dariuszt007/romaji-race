@@ -1201,7 +1201,7 @@ function ownSets(){ return customSets.filter(x=>!x.readOnly); }
 function clearLocalSets(){
   /* After logout the teacher's private sets must not stay visible
      on this device; they live on the account and return at login. */
-  customSets=[{id:newSetId(),name:t("defaultSetName")+" 1",level:1,questions:[]}];
+  customSets=readySets();
   activeSetIdx=0;
   localStorage.removeItem("romajiRaceCustomSets");
   localStorage.removeItem("romajiRaceActiveSet");
@@ -1305,6 +1305,15 @@ async function loadSetsFromFirebase(){
     queueSharedSync();
   }catch(e){ /* keep local sets */ }
 }
+function readySets(){
+  const sets=[1,2,3].map(level=>normalizeSet({id:newSetId(),
+    name:`${t("basicSet")} ${level}`,level,builtinLevel:level,
+    questions:QUESTIONS[level].map(q=>[q[0],q[1]])}));
+  for(const pr of PRESET_SETS)
+    sets.push(normalizeSet({id:newSetId(),name:pr.name,level:pr.level,
+      presetId:pr.id,questions:pr.questions}));
+  return sets;
+}
 async function loadPublicSets(){
   if(!fb.db||teacherLoggedIn()) return;
   try{
@@ -1320,11 +1329,14 @@ async function loadPublicSets(){
           {id,name:v.name,level:v.level,questions,shared:true,ownerUid:v.ownerUid},
           {readOnly:true}));
       }
-    customSets=pub.length?pub:
-      [{id:newSetId(),name:t("defaultSetName")+" 1",level:1,questions:[]}];
+    /* Logged out: ready-made sets plus public sets, never private. */
+    customSets=[...readySets(),...pub];
     activeSetIdx=0;
     renderEditor(); updateCustomInfo();
-  }catch(e){ /* rules may not allow public read yet */ }
+  }catch(e){
+    customSets=readySets(); activeSetIdx=0;
+    renderEditor(); updateCustomInfo();
+  }
 }
 const activeSet = () => customSets[activeSetIdx];
 const teacherLoggedIn=()=>!!(fb.user&&!fb.user.isAnonymous);
@@ -1886,9 +1898,7 @@ async function initFirebase(){
     /* Logged out (anonymous): never keep a teacher's private sets
        on this device, even if an older version left them behind. */
     if(user&&user.isAnonymous){
-      if(localStorage.getItem("romajiRaceSetsOwner")||
-         !localStorage.getItem("romajiRacePrivacyV2"))
-        clearLocalSets();
+      clearLocalSets();
       loadPublicSets();
     }
     renderTeacherLogin();
