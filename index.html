@@ -405,6 +405,7 @@
         <button class="ghostbtn hidden" id="csvBtn" type="button">CSV</button>
         <button class="ghostbtn hidden" id="removeIdBtn" type="button" data-i18n="removeId">参加者を けす</button>
         <button class="ghostbtn" id="copyLinkBtn" type="button" data-i18n="copyLink">リンクを コピー</button>
+        <button class="ghostbtn" id="qrBtn" type="button">QR</button>
         <button class="ghostbtn" id="leaveBtn" type="button" data-i18n="leave">でる</button>
       </div>
       <div id="raceMsg"></div>
@@ -452,6 +453,13 @@
   <footer data-i18n="footer">ローマ字レース — 40人まで いっしょに きょうそうできます</footer>
 </div>
 
+<div id="qrOverlay" class="hidden" style="position:fixed;inset:0;background:rgba(20,40,70,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px">
+  <div style="background:#fff;border-radius:24px;padding:24px;text-align:center;max-width:92vw">
+    <div id="qrBox" style="display:flex;justify-content:center"></div>
+    <div id="qrCodeText" style="font-size:34px;font-weight:800;letter-spacing:.15em;margin-top:12px"></div>
+    <button class="ghostbtn" id="qrCloseBtn" type="button" style="margin-top:14px">✕</button>
+  </div>
+</div>
 <script type="module">
 /* ============================================================
    ★ Firebase の設定 ★
@@ -1051,6 +1059,7 @@ function renderRoomHead(){
   $("csvBtn").classList.add("hidden");
   $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0 || live || doneRace);
   $("copyLinkBtn").classList.toggle("hidden", state.mode!=="teacher" || live || doneRace);
+  $("qrBtn").classList.toggle("hidden", state.mode!=="teacher" || live || doneRace);
   /* after the finish the big home button under the results replaces Leave */
   $("leaveBtn").classList.toggle("hidden", doneRace);
   if(state.mode==="student" && r.status==="lobby")
@@ -2234,6 +2243,27 @@ $("removeIdBtn").addEventListener("click", async ()=>{
   const {ref,remove}=fb.fns;
   try{ await remove(ref(fb.db,`rooms/${state.roomCode}/players/${entry[0]}`)); }
   catch(e){ fbError(e,"raceMsg"); }
+});
+$("qrBtn").addEventListener("click", async ()=>{
+  const url=`${location.origin}${location.pathname}?room=${state.roomCode}`;
+  $("qrCodeText").textContent=state.roomCode||"";
+  $("qrBox").innerHTML="";
+  $("qrOverlay").classList.remove("hidden");
+  try{
+    if(!window.QRCode){
+      await new Promise((res,rej)=>{
+        const sc=document.createElement("script");
+        sc.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+        sc.onload=res; sc.onerror=rej; document.head.appendChild(sc);
+      });
+    }
+    new window.QRCode($("qrBox"),{text:url,width:320,height:320,
+      correctLevel:window.QRCode.CorrectLevel.M});
+  }catch(e){ $("qrBox").textContent=url; }
+});
+$("qrCloseBtn").addEventListener("click",()=>$("qrOverlay").classList.add("hidden"));
+$("qrOverlay").addEventListener("click",e=>{
+  if(e.target===$("qrOverlay")) $("qrOverlay").classList.add("hidden");
 });
 $("copyLinkBtn").addEventListener("click", async ()=>{
   const url=`${location.origin}${location.pathname}?room=${state.roomCode}`;
