@@ -1017,13 +1017,7 @@ function renderRoomHead(){
   }
   if(state.mode==="teacher"){
     $("roomStats").innerHTML+=
-      `<button class="chip" id="codeBtnTop" type="button" style="cursor:pointer;font:inherit">${t("codeShort")}</button>`+
       `<button class="chip" id="qrBtnTop" type="button" style="cursor:pointer;font:inherit">QR</button>`;
-    $("codeBtnTop").addEventListener("click",()=>{
-      $("qrBox").innerHTML="";
-      $("qrCodeText").textContent=state.roomCode||"";
-      $("qrOverlay").classList.remove("hidden");
-    });
     $("qrBtnTop").addEventListener("click",()=>$("qrBtn").click());
   }
   const isTeacher = state.mode==="teacher";
@@ -1069,7 +1063,7 @@ function renderRoomHead(){
   $("csvBtn").classList.add("hidden");
   $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0 || live || doneRace);
   $("copyLinkBtn").classList.add("hidden"); /* students join by QR */
-  $("qrBtn").classList.toggle("hidden", state.mode!=="teacher" || live || doneRace);
+  $("qrBtn").classList.add("hidden"); /* QR lives in the header */
   /* after the finish the big home button under the results replaces Leave */
   $("leaveBtn").classList.toggle("hidden", doneRace);
   if(state.mode==="student" && r.status==="lobby")
