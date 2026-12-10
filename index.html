@@ -233,6 +233,16 @@
           <option value="10" selected>10</option>
           <option value="15">15</option>
           <option value="20">20</option>
+            <option value="30">30</option>
+            <option value="40">40</option>
+            <option value="50">50</option>
+            <option value="75">75</option>
+            <option value="100">100</option>
+          <option value="30">30</option>
+          <option value="40">40</option>
+          <option value="50">50</option>
+          <option value="75">75</option>
+          <option value="100">100</option>
         </select>
       </div>
       <div>
@@ -339,7 +349,7 @@
       <input type="file" id="qImportCsvFile" class="hidden"
              accept=".csv,text/csv">
     </div>
-    <p class="small" data-i18n="editorHint">もんだいは この ブラウザに ほぞんされます。さいだい 20もん。</p>
+    <p class="small" data-i18n="editorHint">もんだいは この ブラウザに ほぞんされます。さいだい 100もん。</p>
   </section>
 
   <!-- ===== LOBBY / RACE / RESULTS ===== -->
@@ -527,11 +537,11 @@ const I18N = {
     privateInfo:"わたしだけの セット",
     readOnlyInfo:"きょうゆうセット（へんしゅうは さくしゃだけ）",
     loginToShare:"きょうゆうするには 先生IDで ログインしてください",
-    editorHint:"もんだいは この ブラウザに ほぞんされます。さいだい 20もん。",
+    editorHint:"もんだいは この ブラウザに ほぞんされます。さいだい 100もん。",
     defaultSetName:"わたしの もんだい", questionsUnit:"もん",
     emptySet:"もんだいが まだ ありません。「もんだいを つくる」から たしてください。",
     badQuestion:"かなと ローマ字（a〜z）を いれてください。",
-    setFull:"さいだい 20もんです。",
+    setFull:"さいだい 100もんです。",
     importError:"ファイルを よめませんでした。",
     importOk:"ファイルを よみました！",
     confirmDeleteSet:"この セットを けしますか？"
@@ -597,11 +607,11 @@ const I18N = {
     privateInfo:"Zestaw tylko dla Ciebie",
     readOnlyInfo:"Wspólny zestaw (edytuje tylko autor)",
     loginToShare:"Zaloguj się ID nauczyciela, aby udostępnić zestaw",
-    editorHint:"Pytania zapisują się w tej przeglądarce. Maksymalnie 20 pytań.",
+    editorHint:"Pytania zapisują się w tej przeglądarce. Maksymalnie 100 pytań.",
     defaultSetName:"Moje pytania", questionsUnit:"pytań",
     emptySet:"Zestaw jest pusty. Dodaj pytania przyciskiem „Twórz pytania”.",
     badQuestion:"Wpisz kana i romaji (tylko litery a–z).",
-    setFull:"Maksymalnie 20 pytań.",
+    setFull:"Maksymalnie 100 pytań.",
     importError:"Nie udało się wczytać pliku.",
     importOk:"Wczytano plik!",
     confirmDeleteSet:"Usunąć ten zestaw?"
@@ -807,7 +817,7 @@ function rememberPlayers(v){
   return n;
 }
 /* Question count and order are remembered the same way. */
-const COUNT_CHOICES=[0,5,10,15,20]; /* 0 = all questions */
+const COUNT_CHOICES=[0,5,10,15,20,30,40,50,75,100]; /* 0 = all questions */
 function savedCount(){
   const n=Number(localStorage.getItem("romajiRaceCount"));
   return COUNT_CHOICES.includes(n)&&localStorage.getItem("romajiRaceCount")!==null?n:10;
@@ -919,7 +929,7 @@ function renderRoomHead(){
     if(document.activeElement!==$("rLevel")) $("rLevel").value=String(r.level||1);
     if(document.activeElement!==$("rCount"))
       $("rCount").value=String(savedCount()===0?0:
-        [5,10,15,20].includes(r.count)?r.count:0);
+        [5,10,15,20,30,40,50,75,100].includes(r.count)?r.count:0);
     if(document.activeElement!==$("rOrder"))
       $("rOrder").value=r.order==="sequential"?"sequential":"random";
     if(document.activeElement!==$("rPlayers"))
@@ -1067,7 +1077,7 @@ function renderResults(){
 }
 
 /* ================= Teacher's own questions ================= */
-const MAX_CUSTOM_QUESTIONS = 20;
+const MAX_CUSTOM_QUESTIONS = 100;
 let customSets = [];
 let activeSetIdx = 0;
 let editorReturnView = "viewHome";
@@ -1095,10 +1105,10 @@ function normalizeSet(x,extra){
       .map(q=>[String(q[0]).slice(0,40),
                String(q[1]).toLowerCase().slice(0,60)])
       .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
-      .slice(0,builtinLevel?52:MAX_CUSTOM_QUESTIONS)
+      .slice(0,MAX_CUSTOM_QUESTIONS)
   };
 }
-const maxQuestionsOf=set=>set.builtinLevel?52:MAX_CUSTOM_QUESTIONS;
+const maxQuestionsOf=set=>MAX_CUSTOM_QUESTIONS;
 const editedBuiltin=level=>
   ownSets().find(x=>x.builtinLevel===level&&x.questions.length);
 function loadCustomSets(){
@@ -1605,7 +1615,7 @@ function setupRaceLocal(resumeQIndex){
         .filter(q=>Array.isArray(q)&&q.length>=2)
         .map(q=>[String(q[0]),String(q[1]).toLowerCase()])
         .filter(q=>q[0]&&/^[a-z][a-z-]*$/.test(q[1]))
-        .slice(0,52);
+        .slice(0,MAX_CUSTOM_QUESTIONS);
     }catch(e){ state.questions=[]; }
     if(!state.questions.length)
       state.questions=pickQuestions(1,state.room.count||10,state.room.seed);
