@@ -413,6 +413,7 @@
         <button class="bigbtn" id="startRaceBtn" type="button" data-i18n="startRace">レース スタート！</button>
         <button class="ghostbtn hidden" id="resetRaceBtn" type="button" data-i18n="resetRace">もういちど</button>
         <button class="ghostbtn hidden" id="endRaceBtn" type="button" data-i18n="endRace">おわる</button>
+        <button class="bigbtn hidden" id="resumeRaceBtn" type="button" data-i18n="resumeRace">▶️ つづける</button>
         <button class="ghostbtn hidden" id="csvBtn" type="button">CSV</button>
         <button class="ghostbtn hidden" id="removeIdBtn" type="button" data-i18n="removeId">参加者を けす</button>
         <button class="ghostbtn" id="copyLinkBtn" type="button" data-i18n="copyLink">リンクを コピー</button>
@@ -517,7 +518,7 @@ const I18N = {
     accuracy:"せいかくさ", mistakes:"ミス",
     footer:"ローマ字レース — 40人まで いっしょに きょうそうできます",
     noConfig:"Firebase が まだ せっていされていません。先生が せっていしてから あそべます。",
-    joined:"はいった人", waiting:"先生の スタートを まっています…",joinAsPlayer:"🏁 参加者として はいる",joinGo:"はいる",kbCheck:"⌨️ スタートの まえに チェック！ ここに ローマ字で「abc」と 入力してみてね",kbOk:"✅ OK！ ローマ字で 入力できています",
+    joined:"はいった人", waiting:"先生の スタートを まっています…",joinAsPlayer:"🏁 参加者として はいる",resumeRace:"▶️ つづける",joinGo:"はいる",kbCheck:"⌨️ スタートの まえに チェック！ ここに ローマ字で「abc」と 入力してみてね",kbOk:"✅ OK！ ローマ字で 入力できています",
     getReady:"ようい…", go:"スタート！", finished:"ゴール！",
     question:"もんだい", rank:"いま", placeSuffix:"い",
     nicknameTaken:"その ニックネームは もう つかわれています。べつの なまえに してください。",
@@ -586,7 +587,7 @@ const I18N = {
     accuracy:"Dokładność", mistakes:"Błędy",
     footer:"Wyścig romaji — do 40 uczniów jednocześnie",
     noConfig:"Firebase nie jest jeszcze skonfigurowany. Wyścig ruszy po konfiguracji przez nauczyciela.",
-    joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",joinAsPlayer:"🏁 Dołącz jako uczestnik",joinGo:"Dołącz",kbCheck:"⌨️ Sprawdź przed startem! Wpisz tu alfabetem: abc",kbOk:"✅ OK! Piszesz alfabetem",
+    joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",joinAsPlayer:"🏁 Dołącz jako uczestnik",resumeRace:"▶️ Wznów",joinGo:"Dołącz",kbCheck:"⌨️ Sprawdź przed startem! Wpisz tu alfabetem: abc",kbOk:"✅ OK! Piszesz alfabetem",
     getReady:"Przygotuj się…", go:"START!", finished:"META!",
     question:"Pytanie", rank:"Teraz", placeSuffix:". miejsce",
     nicknameTaken:"Ten nickname jest już zajęty. Wybierz inny.",
@@ -656,7 +657,7 @@ const I18N = {
     accuracy:"Accuracy", mistakes:"Mistakes",
     footer:"Romaji Race — up to 40 students at once",
     noConfig:"Firebase is not set up yet. The race will work after the teacher sets it up.",
-    joined:"Joined", waiting:"Waiting for the teacher to start…",joinAsPlayer:"🏁 Join as a participant",joinGo:"Join",kbCheck:"⌨️ Check before the start! Type here with the alphabet: abc",kbOk:"✅ OK! You are typing with the alphabet",
+    joined:"Joined", waiting:"Waiting for the teacher to start…",joinAsPlayer:"🏁 Join as a participant",resumeRace:"▶️ Resume",joinGo:"Join",kbCheck:"⌨️ Check before the start! Type here with the alphabet: abc",kbOk:"✅ OK! You are typing with the alphabet",
     getReady:"Get ready…", go:"GO!", finished:"FINISH!",
     question:"Question", rank:"Now", placeSuffix:"",
     nicknameTaken:"That nickname is already taken. Choose another one.",
@@ -1113,6 +1114,9 @@ function renderRoomHead(){
   $("startRaceBtn").classList.toggle("hidden", !isTeacher || live || doneRace);
   $("resetRaceBtn").classList.toggle("hidden", !isTeacher || r.status==="lobby" || !r.status);
   $("endRaceBtn").classList.toggle("hidden", !isTeacher || r.status!=="racing");
+  $("resumeRaceBtn").classList.toggle("hidden",
+    !(isTeacher && r.status==="finished" && n>0 &&
+      Object.values(state.players).some(p=>p.finishMs==null)));
   $("csvBtn").classList.add("hidden");
   $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0 || live || doneRace);
   $("copyLinkBtn").classList.add("hidden"); /* students join by QR */
@@ -2295,7 +2299,19 @@ $("resetRaceBtn").addEventListener("click", async ()=>{
 $("endRaceBtn").addEventListener("click", async ()=>{
   if(state.mode!=="teacher"||!fb.db) return;
   const {ref,update}=fb.fns;
-  try{ await update(ref(fb.db,`rooms/${state.roomCode}`),{status:"finished"}); }
+  /* createdAt doubles as the pause moment, so Resume can stop the clock */
+  try{ await update(ref(fb.db,`rooms/${state.roomCode}`),
+    {status:"finished",createdAt:Math.round(serverNow())}); }
+  catch(e){ fbError(e,"raceMsg"); }
+});
+$("resumeRaceBtn").addEventListener("click", async ()=>{
+  if(state.mode!=="teacher"||!fb.db||!state.room) return;
+  const {ref,update}=fb.fns;
+  const now=Math.round(serverNow());
+  const pausedAt=state.room.createdAt||now;
+  const startAt=(state.room.startAt||now)+Math.max(0,now-pausedAt);
+  try{ await update(ref(fb.db,`rooms/${state.roomCode}`),
+    {status:"racing",startAt}); }
   catch(e){ fbError(e,"raceMsg"); }
 });
 $("rPlayers").addEventListener("change", async e=>{
