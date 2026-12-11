@@ -1475,7 +1475,11 @@ async function loadSetsFromFirebase(){
             questions:x.questions}));
         continue;
       }
-      privates.push(x);
+      /* drop unedited private duplicates of ready originals
+         (created by the first migration) */
+      const dup=readySets().some(r=>r.name===x.name&&
+        JSON.stringify(r.questions)===JSON.stringify(x.questions));
+      if(!dup) privates.push(x);
     }
     const ready=readySets().filter(x=>!hidden.includes(readyKey(x)));
     customSets=[...privates,...ready,...others];
