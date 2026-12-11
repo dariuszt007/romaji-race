@@ -116,6 +116,10 @@
   .romaji .rest{color:#b9cddd}
   .typedline{font-size:15px;color:var(--muted);font-weight:700;min-height:1.3em}
   .typedline .bad{color:var(--bad)}
+  #resumeRaceBtn{background:#2e9e4f;color:#fff}
+  #resetRaceBtn{background:#2b7de0;color:#fff;border-color:#2b7de0}
+  #endRaceBtn{background:#d93636;color:#fff;border-color:#d93636}
+  #leaveBtn{background:#8a8f98;color:#fff;border-color:#8a8f98}
   #typeInput{position:absolute;opacity:0;pointer-events:none;height:1px;width:1px}
   .kbwarn{background:#fff3cd;border:2px solid #f0ad4e;color:#7a5200;border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:700;text-align:center}
   .shake{animation:shake .25s}
@@ -512,8 +516,8 @@ const I18N = {
     qCount:"もんだい数", countAll:"ぜんぶ", noPublicSets:"きょうゆうセットは ありません", createRoom:"レースを つくる", back:"もどる",
     studentJoin:"児童：レースに はいる", roomCode:"レースコード", codeShort:"コード",
     nickname:"ニックネーム", join:"はいる",
-    startRace:"レース スタート！", resetRace:"もういちど", endRace:"おわる",
-    copyLink:"リンクを コピー", leave:"でる", backHome:"🏠 ホームに もどる",
+    startRace:"レース スタート！", resetRace:"🔁 もういちど", endRace:"⏹️ おわる",
+    copyLink:"リンクを コピー", leave:"🚪 でる", backHome:"🏠 ホームに もどる",
     results:"けっか", place:"じゅんい", time:"タイム",
     accuracy:"せいかくさ", mistakes:"ミス",
     footer:"ローマ字レース — 40人まで いっしょに きょうそうできます",
@@ -581,8 +585,8 @@ const I18N = {
     qCount:"Liczba pytań", countAll:"Wszystkie", noPublicSets:"Brak publicznych zestawów", createRoom:"Utwórz wyścig", back:"Wróć",
     studentJoin:"Uczeń: dołącz do wyścigu", roomCode:"Kod wyścigu", codeShort:"Kod",
     nickname:"Nickname", join:"Dołącz",
-    startRace:"Start wyścigu!", resetRace:"Jeszcze raz", endRace:"Zakończ",
-    copyLink:"Kopiuj link", leave:"Wyjdź", backHome:"🏠 Wróć do ekranu początkowego",
+    startRace:"Start wyścigu!", resetRace:"🔁 Jeszcze raz", endRace:"⏹️ Zakończ",
+    copyLink:"Kopiuj link", leave:"🚪 Wyjdź", backHome:"🏠 Wróć do ekranu początkowego",
     results:"Wyniki", place:"Miejsce", time:"Czas",
     accuracy:"Dokładność", mistakes:"Błędy",
     footer:"Wyścig romaji — do 40 uczniów jednocześnie",
@@ -651,8 +655,8 @@ const I18N = {
     qCount:"Number of questions", countAll:"All", noPublicSets:"No public sets", createRoom:"Create race", back:"Back",
     studentJoin:"Student: join a race", roomCode:"Race code", codeShort:"Code",
     nickname:"Nickname", join:"Join",
-    startRace:"Start race!", resetRace:"Race again", endRace:"Finish",
-    copyLink:"Copy link", leave:"Leave", backHome:"🏠 Back to start",
+    startRace:"Start race!", resetRace:"🔁 Race again", endRace:"⏹️ Finish",
+    copyLink:"Copy link", leave:"🚪 Leave", backHome:"🏠 Back to start",
     results:"Results", place:"Place", time:"Time",
     accuracy:"Accuracy", mistakes:"Mistakes",
     footer:"Romaji Race — up to 40 students at once",
