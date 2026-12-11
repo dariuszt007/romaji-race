@@ -420,6 +420,13 @@
         <button class="ghostbtn" id="leaveBtn" type="button" data-i18n="leave">でる</button>
       </div>
       <div id="raceMsg"></div>
+      <div id="kbCheckWrap" class="hidden" style="margin-top:12px">
+        <label class="f" data-i18n="kbCheck"></label>
+        <input id="kbCheckInput" type="text" lang="en" inputmode="text" autocomplete="off"
+               autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="abc">
+        <div id="kbCheckWarn" class="kbwarn hidden" data-i18n="kbWarn"></div>
+        <div id="kbCheckOk" class="kbwarn hidden" style="background:#e6f7e6;border-color:#5cb85c;color:#256b25" data-i18n="kbOk"></div>
+      </div>
     </div>
 
     <div class="card qcard hidden" id="qCard">
@@ -505,7 +512,7 @@ const I18N = {
     accuracy:"せいかくさ", mistakes:"ミス",
     footer:"ローマ字レース — 40人まで いっしょに きょうそうできます",
     noConfig:"Firebase が まだ せっていされていません。先生が せっていしてから あそべます。",
-    joined:"はいった人", waiting:"先生の スタートを まっています…",
+    joined:"はいった人", waiting:"先生の スタートを まっています…",kbCheck:"⌨️ スタートの まえに チェック！ ここに ローマ字で「abc」と 入力してみてね",kbOk:"✅ OK！ ローマ字で 入力できています",
     getReady:"ようい…", go:"スタート！", finished:"ゴール！",
     question:"もんだい", rank:"いま", placeSuffix:"い",
     nicknameTaken:"その ニックネームは もう つかわれています。べつの なまえに してください。",
@@ -574,7 +581,7 @@ const I18N = {
     accuracy:"Dokładność", mistakes:"Błędy",
     footer:"Wyścig romaji — do 40 uczniów jednocześnie",
     noConfig:"Firebase nie jest jeszcze skonfigurowany. Wyścig ruszy po konfiguracji przez nauczyciela.",
-    joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",
+    joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",kbCheck:"⌨️ Sprawdź przed startem! Wpisz tu alfabetem: abc",kbOk:"✅ OK! Piszesz alfabetem",
     getReady:"Przygotuj się…", go:"START!", finished:"META!",
     question:"Pytanie", rank:"Teraz", placeSuffix:". miejsce",
     nicknameTaken:"Ten nickname jest już zajęty. Wybierz inny.",
@@ -644,7 +651,7 @@ const I18N = {
     accuracy:"Accuracy", mistakes:"Mistakes",
     footer:"Romaji Race — up to 40 students at once",
     noConfig:"Firebase is not set up yet. The race will work after the teacher sets it up.",
-    joined:"Joined", waiting:"Waiting for the teacher to start…",
+    joined:"Joined", waiting:"Waiting for the teacher to start…",kbCheck:"⌨️ Check before the start! Type here with the alphabet: abc",kbOk:"✅ OK! You are typing with the alphabet",
     getReady:"Get ready…", go:"GO!", finished:"FINISH!",
     question:"Question", rank:"Now", placeSuffix:"",
     nicknameTaken:"That nickname is already taken. Choose another one.",
@@ -1106,6 +1113,7 @@ function renderRoomHead(){
   $("qrBtn").classList.add("hidden"); /* QR lives in the header */
   /* after the finish the big home button under the results replaces Leave */
   $("leaveBtn").classList.toggle("hidden", doneRace && state.mode!=="teacher");
+  $("kbCheckWrap").classList.toggle("hidden", !(state.mode==="student" && r.status==="lobby"));
   if(state.mode==="student" && r.status==="lobby")
     msg("raceMsg","⏳ "+t("waiting"),"ok");
   else if(r.status==="finished")
@@ -1927,6 +1935,12 @@ document.addEventListener("keydown", e=>{
   }
 });
 $("qCard").addEventListener("click", ()=> $("typeInput").focus());
+$("kbCheckInput").addEventListener("input", e=>{
+  const v=e.target.value;
+  const kana=/[\u3040-\u30ff\u4e00-\u9fff]/.test(v);
+  $("kbCheckWarn").classList.toggle("hidden", !kana);
+  $("kbCheckOk").classList.toggle("hidden", !(v && !kana && /[a-zA-Z]/.test(v)));
+});
 $("typeInput").addEventListener("input", e=>{
   const raw=e.target.value;
   $("kbWarn").classList.toggle("hidden", !/[\u3040-\u30ff\u4e00-\u9fff]/.test(raw));
