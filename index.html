@@ -2247,7 +2247,13 @@ async function joinAsPlayer(nickname){
   }
   const used=new Set(entries.map(p=>p.id));
   const mine=entries.find(p=>p.uid===fb.uid);
-  const slot=mine?mine.id:Array.from({length:maxPlayers()},(_,i)=>i+1).find(i=>!used.has(i));
+  /* teacher gets an extra place: participants +1, students keep theirs */
+  const newMax=Math.min(40,maxPlayers()+1);
+  if(!mine && newMax>maxPlayers()){
+    try{ await fb.fns.update(fb.fns.ref(fb.db,`rooms/${state.roomCode}`),{maxPlayers:newMax}); }
+    catch(e){ fbError(e,"raceMsg"); return; }
+  }
+  const slot=mine?mine.id:Array.from({length:newMax+1},(_,i)=>i+1).find(i=>!used.has(i));
   if(slot==null){ msg("raceMsg","⚠️ "+t("raceFull"),"err"); return; }
   const {ref,runTransaction,onDisconnect}=fb.fns;
   try{
