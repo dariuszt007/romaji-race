@@ -1064,7 +1064,7 @@ function renderRoomHead(){
   if(live||doneRace){
     const fin = Object.values(state.players).filter(p=>p.finishMs!=null).length;
     $("roomStats").innerHTML =
-      `<span class="chip">🏁 <b>${fin} / ${n}</b></span>`+
+      `<span class="chip">🏁 <b><span style="color:#2e9e4f">${fin}</span> / ${n}</b></span>`+
       `<span class="chip"><b>${statusText}</b></span>`+
       (state.myId?`<span class="chip">${carFor(state.myId)} <b>${esc(state.myNickname||"")}</b></span>`:"");
   } else {
