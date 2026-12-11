@@ -1226,7 +1226,8 @@ function racePhase(){
 function renderQuestion(){
   const isPlayer = state.mode==="student" || state.teacherPlaying;
   const phase = racePhase();
-  const showQ = isPlayer && phase!=="lobby";
+  const showQ = isPlayer && phase!=="lobby" &&
+    !(state.teacherPlaying && state.room && state.room.status==="finished");
   $("qCard").classList.toggle("hidden", !showQ);
   if(!showQ) return;
   const cd=$("countdownText"), body=$("qBody");
