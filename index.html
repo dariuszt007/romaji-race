@@ -1534,9 +1534,13 @@ function setCategory(s){
   if(s.shared) return "public";
   return "custom";
 }
+const setGroupOrder=s=>setCategory(s)==="custom"?0:setCategory(s)==="public"?1:2;
+const byGroupThenName=(a,b)=>setGroupOrder(a[0])-setGroupOrder(b[0])||
+  a[0].name.localeCompare(b[0].name,"ja");
 function visibleSetOptions(source,level){
   const list=customSets.map((s,i)=>[s,i])
-    .filter(([s])=>setCategory(s)===source&&(!level||(s.level||1)===level));
+    .filter(([s])=>setCategory(s)===source&&(!level||(s.level||1)===level))
+    .sort(byGroupThenName);
   if(!list.length)
     return `<option value="-1">${t("noSetsForLevel")}</option>`;
   return `<option value="-2">${t("randomSet")}</option>`+list.map(([s,i])=>
@@ -1554,6 +1558,7 @@ function renderEditor(){
   const sel=$("qSetSelect");
   sel.innerHTML=customSets.map((x,i)=>[x,i])
     .filter(([x])=>x.id!=="__hiddenReady__"&&(teacherLoggedIn()||x.shared))
+    .sort(byGroupThenName)
     .map(([x,i])=>`<option value="${i}">${setLabel(x)}</option>`).join("")
     ||`<option value="-1">${t("noPublicSets")}</option>`;
   sel.value=String(activeSetIdx);
