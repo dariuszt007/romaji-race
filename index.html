@@ -477,6 +477,10 @@
 
     <div id="settingsSlot"></div>
     <div class="tracks" id="tracks"></div>
+    <div class="card hidden" id="participantsCard">
+      <h3 data-i18n="participantsList" style="margin:0 0 8px"></h3>
+      <div id="participantsList"></div>
+    </div>
   </section>
 
   <footer data-i18n="footer">ローマ字レース — 40人まで いっしょに きょうそうできます</footer>
@@ -537,7 +541,7 @@ const I18N = {
     error:"エラーが おきました。もういちど ためしてください。",
     authError:"Firebase の「匿名ログイン」が ゆうこうに なっていません。",
     notFinished:"まだ ゴールしていない",
-    removeId:"参加者を けす", enterIdToRemove:"けす 人の ニックネームを いれてください",
+    removeId:"参加者を けす",removeBtn:"🗑️ けす",participantsList:"参加者", enterIdToRemove:"けす 人の ニックネームを いれてください",
     removedByTeacher:"先生が あなたを けしました。もういちど はいってください。",
     qSource:"もんだいの しゅるい", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", levelAll:"ぜんぶ", randomSet:"🎲 ランダム セット",kbWarn:"⌨️ ローマ字で入力してください。キーボードを「English」に切り替えてください。Englishキーボードがないときは、設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 → English で追加してください。", noSetsForLevel:"この レベルの セットは ありません",
     orderLabel:"じゅんばん", orderSequential:"じゅんばんどおり",
@@ -606,7 +610,7 @@ const I18N = {
     error:"Wystąpił błąd. Spróbuj jeszcze raz.",
     authError:"W Firebase nie włączono logowania anonimowego.",
     notFinished:"nie ukończył",
-    removeId:"Usuń uczestnika", enterIdToRemove:"Podaj nickname uczestnika do usunięcia",
+    removeId:"Usuń uczestnika",removeBtn:"🗑️ Usuń",participantsList:"Uczestnicy", enterIdToRemove:"Podaj nickname uczestnika do usunięcia",
     removedByTeacher:"Nauczyciel usunął Cię z wyścigu. Dołącz jeszcze raz.",
     qSource:"Rodzaj pytań", sourceBuiltin:"Gotowe zestawy", sourcePublic:"Publiczne", basicSet:"きほん", levelAll:"Wszystkie", randomSet:"🎲 Losowy zestaw",kbWarn:"⌨️ Pisz alfabetem (romaji). Przełącz klawiaturę na English. Jeśli jej nie masz: Ustawienia → Ogólne → Klawiatura → Klawiatury → Dodaj klawiaturę → English.", noSetsForLevel:"Brak zestawów dla tego poziomu",
     orderLabel:"Kolejność", orderSequential:"Po kolei",
@@ -676,7 +680,7 @@ const I18N = {
     error:"Something went wrong. Please try again.",
     authError:"Anonymous sign-in is not enabled in Firebase.",
     notFinished:"not finished",
-    removeId:"Remove participant", enterIdToRemove:"Enter the nickname to remove",
+    removeId:"Remove participant",removeBtn:"🗑️ Remove",participantsList:"Participants", enterIdToRemove:"Enter the nickname to remove",
     removedByTeacher:"The teacher removed you from the race. Join again.",
     qSource:"Question type", sourceBuiltin:"Ready-made sets", sourcePublic:"Public", basicSet:"きほん", levelAll:"All", randomSet:"🎲 Random set",kbWarn:"⌨️ Type with the alphabet (romaji). Switch your keyboard to English. If you do not have it: Settings → General → Keyboard → Keyboards → Add New Keyboard → English.", noSetsForLevel:"No sets for this level",
     orderLabel:"Order", orderSequential:"In order",
@@ -1020,7 +1024,7 @@ function rankedPlayers(){
 /* ================= Rendering ================= */
 function renderAll(){
   if($("viewRace").classList.contains("hidden")) return;
-  renderRoomHead(); renderTracks(); renderQuestion(); renderResults();
+  renderRoomHead(); renderTracks(); renderParticipants(); renderQuestion(); renderResults();
 }
 let inlineQrFor=null;
 async function renderInlineQr(){
@@ -1122,7 +1126,7 @@ function renderRoomHead(){
     !(isTeacher && r.status==="finished" && n>0 &&
       Object.values(state.players).some(p=>p.finishMs==null)));
   $("csvBtn").classList.add("hidden");
-  $("removeIdBtn").classList.toggle("hidden", !isTeacher || n===0 || live || doneRace);
+  $("removeIdBtn").classList.add("hidden"); /* participant list replaces it */
   $("copyLinkBtn").classList.add("hidden"); /* students join by QR */
   $("qrBtn").classList.add("hidden"); /* QR lives in the header */
   /* after the finish the big home button under the results replaces Leave */
@@ -1136,6 +1140,32 @@ function renderRoomHead(){
     msg("raceMsg","🏁 "+t("raceEnded"),"ok");
   else if(state.mode!=="teacher")
     msg("raceMsg","","ok");
+}
+function renderParticipants(){
+  const card=$("participantsCard"); if(!card) return;
+  const r=state.room||{};
+  const show=state.mode==="teacher" && (r.status==="lobby"||!r.status) &&
+    Object.keys(state.players).length>0;
+  card.classList.toggle("hidden",!show);
+  if(!show) return;
+  const entries=Object.entries(state.players)
+    .map(([id,p])=>({id:Number(id),...p}))
+    .sort((a,b)=>a.id-b.id);
+  $("participantsList").innerHTML=entries.map(p=>
+    `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e3e9f2">
+       <span>${carFor(p.id)}</span>
+       <b style="flex:1">${esc(p.nickname||("ID "+p.id))}${p.id===state.myId?" ★":""}</b>
+       ${p.id===state.myId?"":`<button class="ghostbtn" type="button" data-remove-id="${p.id}"
+         style="background:#d93636;color:#fff;border-color:#d93636">${t("removeBtn")}</button>`}
+     </div>`).join("");
+  $("participantsList").querySelectorAll("[data-remove-id]").forEach(btn=>{
+    btn.addEventListener("click", async ()=>{
+      if(state.mode!=="teacher"||!fb.db) return;
+      const {ref,remove}=fb.fns;
+      try{ await remove(ref(fb.db,`rooms/${state.roomCode}/players/${btn.dataset.removeId}`)); }
+      catch(e){ fbError(e,"raceMsg"); }
+    });
+  });
 }
 function renderTracks(){
   const ranked = rankedPlayers();
