@@ -417,7 +417,12 @@
         <button class="ghostbtn hidden" id="removeIdBtn" type="button" data-i18n="removeId">参加者を けす</button>
         <button class="ghostbtn" id="copyLinkBtn" type="button" data-i18n="copyLink">リンクを コピー</button>
         <button class="ghostbtn" id="qrBtn" type="button">QR</button>
+        <button class="ghostbtn hidden" id="joinAsPlayerBtn" type="button" data-i18n="joinAsPlayer">🏁 参加者として はいる</button>
         <button class="ghostbtn" id="leaveBtn" type="button" data-i18n="leave">でる</button>
+      </div>
+      <div id="joinAsPlayerRow" class="hidden" style="display:flex;gap:8px;margin-top:10px">
+        <input id="teacherNickInput" type="text" maxlength="12" value="先生" style="flex:1">
+        <button class="bigbtn" id="joinAsPlayerGoBtn" type="button" data-i18n="joinGo">はいる</button>
       </div>
       <div id="raceMsg"></div>
       <div id="kbCheckWrap" class="hidden" style="margin-top:12px">
@@ -512,7 +517,7 @@ const I18N = {
     accuracy:"せいかくさ", mistakes:"ミス",
     footer:"ローマ字レース — 40人まで いっしょに きょうそうできます",
     noConfig:"Firebase が まだ せっていされていません。先生が せっていしてから あそべます。",
-    joined:"はいった人", waiting:"先生の スタートを まっています…",kbCheck:"⌨️ スタートの まえに チェック！ ここに ローマ字で「abc」と 入力してみてね",kbOk:"✅ OK！ ローマ字で 入力できています",
+    joined:"はいった人", waiting:"先生の スタートを まっています…",joinAsPlayer:"🏁 参加者として はいる",joinGo:"はいる",kbCheck:"⌨️ スタートの まえに チェック！ ここに ローマ字で「abc」と 入力してみてね",kbOk:"✅ OK！ ローマ字で 入力できています",
     getReady:"ようい…", go:"スタート！", finished:"ゴール！",
     question:"もんだい", rank:"いま", placeSuffix:"い",
     nicknameTaken:"その ニックネームは もう つかわれています。べつの なまえに してください。",
@@ -581,7 +586,7 @@ const I18N = {
     accuracy:"Dokładność", mistakes:"Błędy",
     footer:"Wyścig romaji — do 40 uczniów jednocześnie",
     noConfig:"Firebase nie jest jeszcze skonfigurowany. Wyścig ruszy po konfiguracji przez nauczyciela.",
-    joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",kbCheck:"⌨️ Sprawdź przed startem! Wpisz tu alfabetem: abc",kbOk:"✅ OK! Piszesz alfabetem",
+    joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",joinAsPlayer:"🏁 Dołącz jako uczestnik",joinGo:"Dołącz",kbCheck:"⌨️ Sprawdź przed startem! Wpisz tu alfabetem: abc",kbOk:"✅ OK! Piszesz alfabetem",
     getReady:"Przygotuj się…", go:"START!", finished:"META!",
     question:"Pytanie", rank:"Teraz", placeSuffix:". miejsce",
     nicknameTaken:"Ten nickname jest już zajęty. Wybierz inny.",
@@ -651,7 +656,7 @@ const I18N = {
     accuracy:"Accuracy", mistakes:"Mistakes",
     footer:"Romaji Race — up to 40 students at once",
     noConfig:"Firebase is not set up yet. The race will work after the teacher sets it up.",
-    joined:"Joined", waiting:"Waiting for the teacher to start…",kbCheck:"⌨️ Check before the start! Type here with the alphabet: abc",kbOk:"✅ OK! You are typing with the alphabet",
+    joined:"Joined", waiting:"Waiting for the teacher to start…",joinAsPlayer:"🏁 Join as a participant",joinGo:"Join",kbCheck:"⌨️ Check before the start! Type here with the alphabet: abc",kbOk:"✅ OK! You are typing with the alphabet",
     getReady:"Get ready…", go:"GO!", finished:"FINISH!",
     question:"Question", rank:"Now", placeSuffix:"",
     nicknameTaken:"That nickname is already taken. Choose another one.",
@@ -884,6 +889,7 @@ const state = {
   mode: null,            // "teacher" | "student"
   roomCode: null,
   myId: null,            // internal slot 1..maxPlayers
+  teacherPlaying: false,
   myNickname: null,
   room: null,            // {status, level, count, seed, startAt, hostUid}
   players: {},           // id -> {uid, progress, qIndex, correctChars, mistakes, finishMs, online}
@@ -1113,7 +1119,9 @@ function renderRoomHead(){
   $("qrBtn").classList.add("hidden"); /* QR lives in the header */
   /* after the finish the big home button under the results replaces Leave */
   $("leaveBtn").classList.toggle("hidden", doneRace && state.mode!=="teacher");
-  $("kbCheckWrap").classList.toggle("hidden", !(state.mode==="student" && r.status==="lobby"));
+  $("kbCheckWrap").classList.toggle("hidden", !((state.mode==="student"||state.teacherPlaying) && r.status==="lobby"));
+  $("joinAsPlayerBtn").classList.toggle("hidden", !(isTeacher && !state.teacherPlaying && r.status==="lobby"));
+  if(state.teacherPlaying || r.status!=="lobby") $("joinAsPlayerRow").classList.add("hidden");
   if(state.mode==="student" && r.status==="lobby")
     msg("raceMsg","⏳ "+t("waiting"),"ok");
   else if(r.status==="finished")
@@ -1168,7 +1176,7 @@ function racePhase(){
   return "racing";
 }
 function renderQuestion(){
-  const isPlayer = state.mode==="student";
+  const isPlayer = state.mode==="student" || state.teacherPlaying;
   const phase = racePhase();
   const showQ = isPlayer && phase!=="lobby";
   $("qCard").classList.toggle("hidden", !showQ);
@@ -1882,7 +1890,7 @@ function syncMyPlayer(force){
     finishMs: state.finishMs,
     online: true
   };
-  if(state.mode!=="student" || !fb.db) return;
+  if((state.mode!=="student" && !state.teacherPlaying) || !fb.db) return;
   Object.assign(state.players[state.myId]||{}, entry);
   const now=Date.now();
   if(!force && now-state.lastSync<300) return;
@@ -1928,7 +1936,7 @@ document.addEventListener("keydown", e=>{
   if(e.target && e.target.id && e.target.id!=="typeInput" &&
      (e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT")) return;
   if($("viewRace").classList.contains("hidden")) return;
-  if(state.mode!=="student") return;
+  if(state.mode!=="student" && !state.teacherPlaying) return;
   if(e.metaKey||e.ctrlKey||e.altKey) return;
   const key = e.key.length===1 ? e.key.toLowerCase() : e.key;
   if(key==="Backspace" || /^[a-z-]$/.test(key)){
@@ -2123,8 +2131,8 @@ function listenRoom(){
       msg("studentJoinMsg","⚠️ "+t("removedByTeacher"),"warn");
       return;
     }
-    /* student: (re)build local race when a new race starts */
-    if(state.mode==="student"){
+    /* student / playing teacher: (re)build local race when a new race starts */
+    if(state.mode==="student" || state.teacherPlaying){
       const key=`${room.seed}|${room.startAt||0}|${room.level}|${room.count}|${room.source||""}|${room.order||""}|${room.questionsJson||""}`;
       if(key!==lastRaceKey){
         lastRaceKey=key;
@@ -2218,6 +2226,38 @@ function resetPlayersPayload(payload){
   }
   return payload;
 }
+$("joinAsPlayerBtn").addEventListener("click", ()=>{
+  $("joinAsPlayerRow").classList.toggle("hidden");
+  $("teacherNickInput").focus();
+});
+$("joinAsPlayerGoBtn").addEventListener("click", async ()=>{
+  if(state.mode!=="teacher"||!fb.db||state.teacherPlaying) return;
+  const nickname=$("teacherNickInput").value.trim().slice(0,12)||"先生";
+  const entries=Object.entries(state.players||{}).map(([id,p])=>({id:Number(id),...p}));
+  if(entries.some(p=>(p.nickname||"").toLowerCase()===nickname.toLowerCase() && p.uid!==fb.uid)){
+    msg("raceMsg","⚠️ "+t("nicknameTaken"),"err"); return;
+  }
+  const used=new Set(entries.map(p=>p.id));
+  const mine=entries.find(p=>p.uid===fb.uid);
+  const slot=mine?mine.id:Array.from({length:maxPlayers()},(_,i)=>i+1).find(i=>!used.has(i));
+  if(slot==null){ msg("raceMsg","⚠️ "+t("raceFull"),"err"); return; }
+  const {ref,runTransaction,onDisconnect}=fb.fns;
+  try{
+    const result=await runTransaction(ref(fb.db,`rooms/${state.roomCode}/players/${slot}`), cur=>{
+      if(cur && cur.uid && cur.uid!==fb.uid) return;
+      return {uid:fb.uid,nickname,online:true,
+        progress:cur?.progress||0,qIndex:cur?.qIndex||0,
+        correctChars:cur?.correctChars||0,mistakes:cur?.mistakes||0,
+        joinedAt:cur?.joinedAt||Math.round(serverNow()),
+        updatedAt:Math.round(serverNow())};
+    });
+    if(!result.committed){ msg("raceMsg","⚠️ "+t("raceFull"),"err"); return; }
+    onDisconnect(ref(fb.db,`rooms/${state.roomCode}/players/${slot}`)).update({online:false});
+    state.teacherPlaying=true; state.myId=slot; state.myNickname=nickname;
+    lastRaceKey="";
+    msg("raceMsg","","ok"); renderAll();
+  }catch(e){ fbError(e,"raceMsg"); }
+});
 $("startRaceBtn").addEventListener("click", async ()=>{
   if(state.mode!=="teacher"||!fb.db) return;
   const {ref,update}=fb.fns;
@@ -2437,12 +2477,12 @@ async function goHome(){
      opens the setup for a new race instead of resuming this one */
   if(state.mode==="teacher") localStorage.removeItem("romajiRaceTeacherRoom");
   if(fb.unsub){ fb.unsub(); fb.unsub=null; }
-  if(state.mode==="student"&&fb.db){
+  if((state.mode==="student"||state.teacherPlaying)&&fb.db && state.myId!=null){
     const {ref,update}=fb.fns;
     try{ await update(ref(fb.db,`rooms/${state.roomCode}/players/${state.myId}`),
       {online:false}); }catch(e){}
   }
-  state.mode=null; state.room=null; state.players={}; state.myId=null; state.myNickname=null;
+  state.mode=null; state.room=null; state.players={}; state.myId=null; state.myNickname=null; state.teacherPlaying=false;
   show("viewHome");
 }
 $("leaveBtn").addEventListener("click", goHome);
