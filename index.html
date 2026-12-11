@@ -1155,14 +1155,24 @@ function renderParticipants(){
     `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e3e9f2">
        <span>${carFor(p.id)}</span>
        <b style="flex:1">${esc(p.nickname||("ID "+p.id))}${p.id===state.myId?" ★":""}</b>
-       ${p.id===state.myId?"":`<button class="ghostbtn" type="button" data-remove-id="${p.id}"
-         style="background:#d93636;color:#fff;border-color:#d93636">${t("removeBtn")}</button>`}
+       <button class="ghostbtn" type="button" data-remove-id="${p.id}"
+         style="background:#d93636;color:#fff;border-color:#d93636">${t("removeBtn")}</button>
      </div>`).join("");
   $("participantsList").querySelectorAll("[data-remove-id]").forEach(btn=>{
     btn.addEventListener("click", async ()=>{
       if(state.mode!=="teacher"||!fb.db) return;
-      const {ref,remove}=fb.fns;
-      try{ await remove(ref(fb.db,`rooms/${state.roomCode}/players/${btn.dataset.removeId}`)); }
+      const {ref,remove,update}=fb.fns;
+      const isMe=Number(btn.dataset.removeId)===state.myId;
+      try{
+        await remove(ref(fb.db,`rooms/${state.roomCode}/players/${btn.dataset.removeId}`));
+        if(isMe){
+          /* teacher removes himself: his extra place disappears too (-1) */
+          await update(ref(fb.db,`rooms/${state.roomCode}`),
+            {maxPlayers:Math.max(2,maxPlayers()-1)});
+          state.teacherPlaying=false; state.myId=null; state.myNickname=null;
+          renderAll();
+        }
+      }
       catch(e){ fbError(e,"raceMsg"); }
     });
   });
