@@ -1925,6 +1925,8 @@ function handleKey(key){
   renderQuestion(); renderTracks();
 }
 document.addEventListener("keydown", e=>{
+  if(e.target && e.target.id && e.target.id!=="typeInput" &&
+     (e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT")) return;
   if($("viewRace").classList.contains("hidden")) return;
   if(state.mode!=="student") return;
   if(e.metaKey||e.ctrlKey||e.altKey) return;
@@ -1935,12 +1937,15 @@ document.addEventListener("keydown", e=>{
   }
 });
 $("qCard").addEventListener("click", ()=> $("typeInput").focus());
-$("kbCheckInput").addEventListener("input", e=>{
+function kbCheckUpdate(e){
   const v=e.target.value;
   const kana=/[\u3040-\u30ff\u4e00-\u9fff]/.test(v);
   $("kbCheckWarn").classList.toggle("hidden", !kana);
   $("kbCheckOk").classList.toggle("hidden", !(v && !kana && /[a-zA-Z]/.test(v)));
-});
+}
+$("kbCheckInput").addEventListener("input", kbCheckUpdate);
+$("kbCheckInput").addEventListener("compositionupdate", kbCheckUpdate);
+$("kbCheckInput").addEventListener("compositionend", kbCheckUpdate);
 $("typeInput").addEventListener("input", e=>{
   const raw=e.target.value;
   $("kbWarn").classList.toggle("hidden", !/[\u3040-\u30ff\u4e00-\u9fff]/.test(raw));
