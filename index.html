@@ -1277,7 +1277,9 @@ function renderQuestion(){
 function renderResults(){
   const r=state.room||{};
   const ranked=rankedPlayers();
-  const allDone = ranked.length>0 && ranked.every(p=>p.finishMs!=null);
+  const allDone = ranked.length>0 &&
+    ranked.some(p=>p.finishMs!=null) &&
+    ranked.every(p=>p.finishMs!=null || p.online===false);
   const show = (r.status==="finished"||allDone) && ranked.length>0 && racePhase()!=="lobby";
   $("resultsCard").classList.toggle("hidden", !show);
   if(!show) return;
@@ -2028,7 +2030,8 @@ function startTick(){
         update(ref(fb.db,`rooms/${state.roomCode}`),{status:"racing"}).catch(()=>{});
       } else if(r.status==="racing"){
         const ps=Object.values(state.players);
-        if(ps.length>0 && ps.every(p=>p.finishMs!=null)){
+        if(ps.length>0 && ps.some(p=>p.finishMs!=null) &&
+           ps.every(p=>p.finishMs!=null || p.online===false)){
           update(ref(fb.db,`rooms/${state.roomCode}`),{status:"finished"}).catch(()=>{});
         }
       }
