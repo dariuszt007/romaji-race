@@ -2227,12 +2227,20 @@ function resetPlayersPayload(payload){
   return payload;
 }
 $("joinAsPlayerBtn").addEventListener("click", ()=>{
+  /* logged-in teacher: nickname is the login ID, no choice needed */
+  if(fb.user && !fb.user.isAnonymous){
+    const id=(fb.user.email||"").replace("@romaji-race.local","")||
+      localStorage.getItem("romajiRaceTeacherId")||"先生";
+    joinAsPlayer(id); return;
+  }
   $("joinAsPlayerRow").classList.toggle("hidden");
   $("teacherNickInput").focus();
 });
-$("joinAsPlayerGoBtn").addEventListener("click", async ()=>{
+$("joinAsPlayerGoBtn").addEventListener("click", ()=>{
+  joinAsPlayer($("teacherNickInput").value.trim().slice(0,12)||"先生");
+});
+async function joinAsPlayer(nickname){
   if(state.mode!=="teacher"||!fb.db||state.teacherPlaying) return;
-  const nickname=$("teacherNickInput").value.trim().slice(0,12)||"先生";
   const entries=Object.entries(state.players||{}).map(([id,p])=>({id:Number(id),...p}));
   if(entries.some(p=>(p.nickname||"").toLowerCase()===nickname.toLowerCase() && p.uid!==fb.uid)){
     msg("raceMsg","⚠️ "+t("nicknameTaken"),"err"); return;
@@ -2257,7 +2265,7 @@ $("joinAsPlayerGoBtn").addEventListener("click", async ()=>{
     lastRaceKey="";
     msg("raceMsg","","ok"); renderAll();
   }catch(e){ fbError(e,"raceMsg"); }
-});
+}
 $("startRaceBtn").addEventListener("click", async ()=>{
   if(state.mode!=="teacher"||!fb.db) return;
   const {ref,update}=fb.fns;
