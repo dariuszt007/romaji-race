@@ -1227,6 +1227,7 @@ function racePhase(){
   if(serverNow() < (r.startAt||0)) return "countdown";
   return "racing";
 }
+let _hlCache={key:"",covered:0,nextPressable:false};
 function renderQuestion(){
   const isPlayer = state.mode==="student" || state.teacherPlaying;
   const phase = racePhase();
@@ -1262,32 +1263,51 @@ function renderQuestion(){
   if(!q) return;
   $("qKana").textContent=q[0];
   const canon=q[1];
-  /* highlight canonical romaji by how much of it the typed text covers:
-     align typed text to the canonical romaji (variants like si/shi,
-     kannji/kanji) instead of guessing proportionally */
-  let covered=0;
-  if(canon.startsWith(state.typed)) covered=state.typed.length;
+  /* Highlight canonical romaji by how much of it the typed text covers.
+     The student may follow a variant spelling (si/shi, kannji/kanji),
+     so align the closest accepted variant that starts with the typed
+     text to the canonical romaji and map the typed length through that
+     alignment. The highlighted next letter is shown only when pressing
+     it is actually accepted; otherwise no letter is singled out. */
+  let covered=0,nextPressable=false;
+  const hlKey=canon+"|"+state.typed;
+  if(_hlCache.key===hlKey){covered=_hlCache.covered;nextPressable=_hlCache.nextPressable;}
   else{
-    const a=state.typed;
-    let prev=Array.from({length:canon.length+1},(_,j)=>j);
-    for(let i=1;i<=a.length;i++){
-      const cur=[i];
-      for(let j=1;j<=canon.length;j++)
-        cur[j]=Math.min(prev[j]+1,cur[j-1]+1,
-          prev[j-1]+(a[i-1]===canon[j-1]?0:1));
-      prev=cur;
-    }
-    let best=Infinity;
-    for(let j=0;j<=canon.length;j++){
-      const score=prev[j]*100+Math.abs(j-a.length);
-      if(score<best){best=score;covered=j;}
+  if(canon.startsWith(state.typed)) covered=state.typed.length;
+  else if(state.typed){
+    let bestDist=Infinity;
+    for(const v of state.variants){
+      if(!v.startsWith(state.typed)) continue;
+      const dp=Array.from({length:v.length+1},
+        (_,i)=>Array.from({length:canon.length+1},(_,j)=>i===0?j:j===0?i:0));
+      for(let i=1;i<=v.length;i++) for(let j=1;j<=canon.length;j++)
+        dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,
+          dp[i-1][j-1]+(v[i-1]===canon[j-1]?0:1));
+      if(dp[v.length][canon.length]>=bestDist) continue;
+      /* backtrack, recording the canonical index reached after each
+         number of consumed variant characters */
+      const map=new Array(v.length+1).fill(0);
+      let i=v.length,j=canon.length;
+      while(i>0||j>0){
+        map[i]=Math.max(map[i],j);
+        if(i>0&&j>0&&dp[i][j]===dp[i-1][j-1]+(v[i-1]===canon[j-1]?0:1)){i--;j--;}
+        else if(i>0&&dp[i][j]===dp[i-1][j]+1){i--;}
+        else{j--;}
+      }
+      map[0]=0;
+      bestDist=dp[v.length][canon.length];
+      covered=map[state.typed.length];
     }
   }
   covered=Math.min(covered, canon.length);
+  nextPressable=covered<canon.length&&state.variants.some(
+    v=>v.startsWith(state.typed+canon[covered]));
+  _hlCache={key:hlKey,covered,nextPressable};
+  }
   $("qRomaji").innerHTML =
     `<span class="done">${esc(canon.slice(0,covered))}</span>`+
-    (covered<canon.length?`<span class="next">${esc(canon[covered])}</span>`:"")+
-    `<span class="rest">${esc(canon.slice(covered+1))}</span>`;
+    (nextPressable?`<span class="next">${esc(canon[covered])}</span>`:"")+
+    `<span class="rest">${esc(canon.slice(covered+(nextPressable?1:0)))}</span>`;
   $("qTyped").innerHTML = state.typed
     ? `⌨️ <b>${esc(state.typed)}</b>` : "";
 }
