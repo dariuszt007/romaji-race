@@ -1262,12 +1262,25 @@ function renderQuestion(){
   if(!q) return;
   $("qKana").textContent=q[0];
   const canon=q[1];
-  /* highlight canonical romaji by how much of it the typed text covers */
+  /* highlight canonical romaji by how much of it the typed text covers:
+     align typed text to the canonical romaji (variants like si/shi,
+     kannji/kanji) instead of guessing proportionally */
   let covered=0;
-  for(const v of state.variants){
-    if(v.startsWith(state.typed)){
-      /* map typed length onto canonical length proportionally for display */
-      covered=Math.max(covered, Math.round(state.typed.length/v.length*canon.length));
+  if(canon.startsWith(state.typed)) covered=state.typed.length;
+  else{
+    const a=state.typed;
+    let prev=Array.from({length:canon.length+1},(_,j)=>j);
+    for(let i=1;i<=a.length;i++){
+      const cur=[i];
+      for(let j=1;j<=canon.length;j++)
+        cur[j]=Math.min(prev[j]+1,cur[j-1]+1,
+          prev[j-1]+(a[i-1]===canon[j-1]?0:1));
+      prev=cur;
+    }
+    let best=Infinity;
+    for(let j=0;j<=canon.length;j++){
+      const score=prev[j]*100+Math.abs(j-a.length);
+      if(score<best){best=score;covered=j;}
     }
   }
   covered=Math.min(covered, canon.length);
