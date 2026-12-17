@@ -1843,9 +1843,14 @@ function parseCsvRows(text){
   return rows;
 }
 function questionsFromRows(rows){
+  const smallKana={"ぁ":"a","ぃ":"i","ぅ":"u","ぇ":"e","ぉ":"o",
+    "ゃ":"ya","ゅ":"yu","ょ":"yo","っ":""};
   return rows
-    .map(r=>[String(r[0]||"").trim().slice(0,40),
-             String(r[1]||"").trim().toLowerCase().slice(0,60)])
+    .map(r=>[String(r[0]||"").replace(/[\s　]+/g,"").slice(0,40),
+             String(r[1]||"").trim().toLowerCase()
+               .replace(/[\s　]+/g,"")
+               .replace(/[ぁぃぅぇぉゃゅょっ]/g,c=>smallKana[c]||"")
+               .slice(0,60)])
     .filter(q=>q[0]&&q[1])
     .filter(q=>!/^(かな|kana|もんだい|pytanie|question)$/i.test(q[0])&&
                !/^(ローマ字|romaji|こたえ|odpowiedź|answer)$/i.test(q[1]))
