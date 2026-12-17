@@ -356,6 +356,9 @@
       <button class="ghostbtn" id="qImportCsvBtn" type="button" data-i18n="importCsv">⬆ CSVから よむ</button>
       <input type="file" id="qImportCsvFile" class="hidden"
              accept=".csv,text/csv">
+      <button class="ghostbtn" id="qImportXlsxBtn" type="button" data-i18n="importXlsx">⬆ Excelから よむ</button>
+      <input type="file" id="qImportXlsxFile" class="hidden"
+             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
     </div>
     <p class="small" data-i18n="editorHint">もんだいは この ブラウザに ほぞんされます。さいだい 100もん。</p>
   </section>
@@ -557,7 +560,7 @@ const I18N = {
     newSet:"＋ あたらしい セット", deleteSet:"セットを けす",
     kanaLabel:"もんだい（かな）", romajiLabel:"ローマ字",
     addQuestion:"＋ もんだいを たす", done:"できた",
-    sampleCsv:"⬇ CSV サンプル", importCsv:"⬆ CSVから よむ", saveChange:"💾 へんこうを ほぞん",
+    sampleCsv:"⬇ CSV サンプル", importCsv:"⬆ CSVから よむ", importXlsx:"⬆ Excelから よむ", importSetsOk:"セットを よみこみました", saveChange:"💾 へんこうを ほぞん",
     cancelEdit:"やめる", setInfo:"セット：{name}（{n}もん）",
     loginTeacherId:"先生IDで ログイン", logout:"ログアウト",
     teacherIdPlaceholder:"先生ID（れい：yamada）",
@@ -626,7 +629,7 @@ const I18N = {
     newSet:"＋ Nowy zestaw", deleteSet:"Usuń zestaw",
     kanaLabel:"Pytanie (kana)", romajiLabel:"Romaji",
     addQuestion:"＋ Dodaj pytanie", done:"Gotowe",
-    sampleCsv:"⬇ Przykładowy CSV", importCsv:"⬆ Wczytaj z CSV", saveChange:"💾 Zapisz zmianę",
+    sampleCsv:"⬇ Przykładowy CSV", importCsv:"⬆ Wczytaj z CSV", importXlsx:"⬆ Wczytaj z Excela", importSetsOk:"Wczytano zestawy", saveChange:"💾 Zapisz zmianę",
     cancelEdit:"Anuluj", setInfo:"Zestaw: {name} ({n} pytań)",
     loginTeacherId:"Zaloguj ID nauczyciela", logout:"Wyloguj",
     teacherIdPlaceholder:"ID nauczyciela (np. yamada)",
@@ -696,7 +699,7 @@ const I18N = {
     newSet:"＋ New set", deleteSet:"Delete set",
     kanaLabel:"Question (kana)", romajiLabel:"Romaji",
     addQuestion:"＋ Add question", done:"Done",
-    sampleCsv:"⬇ Sample CSV", importCsv:"⬆ Load from CSV", saveChange:"💾 Save change",
+    sampleCsv:"⬇ Sample CSV", importCsv:"⬆ Load from CSV", importXlsx:"⬆ Load from Excel", importSetsOk:"Imported sets", saveChange:"💾 Save change",
     cancelEdit:"Cancel", setInfo:"Set: {name} ({n} questions)",
     loginTeacherId:"Sign in with teacher ID", logout:"Sign out",
     teacherIdPlaceholder:"Teacher ID (e.g. yamada)",
@@ -1839,8 +1842,8 @@ function parseCsvRows(text){
   if(cell||row.length){row.push(cell);rows.push(row);}
   return rows;
 }
-function importQuestionRows(rows,name){
-  const questions=rows
+function questionsFromRows(rows){
+  return rows
     .map(r=>[String(r[0]||"").trim().slice(0,40),
              String(r[1]||"").trim().toLowerCase().slice(0,60)])
     .filter(q=>q[0]&&q[1])
@@ -1848,6 +1851,9 @@ function importQuestionRows(rows,name){
                !/^(ローマ字|romaji|こたえ|odpowiedź|answer)$/i.test(q[1]))
     .filter(q=>/^[a-z][a-z-]*$/.test(q[1]))
     .slice(0,MAX_CUSTOM_QUESTIONS);
+}
+function importQuestionRows(rows,name){
+  const questions=questionsFromRows(rows);
   if(!questions.length) throw new Error("no questions");
   customSets.push({id:newSetId(),
     name:String(name||t("defaultSetName")).slice(0,60),questions});
@@ -1871,6 +1877,46 @@ $("qImportCsvFile").addEventListener("change",async e=>{
     const name=file.name.replace(/\.[^.]+$/,"");
     const rows=parseCsvRows(await file.text());
     importQuestionRows(rows,name);
+  }catch(err){ msg("qEditorMsg","⚠️ "+t("importError"),"err"); }
+});
+/* Excel import: one sheet = one set. Sheet name "level_name",
+   e.g. やさしい_どうぶつ -> level 1, set name どうぶつ. */
+function sheetLevelAndName(sheetName){
+  const m=String(sheetName).trim().match(/^([^_\-\s]+)[_\-\s]+(.+)$/);
+  if(!m) return {level:1,name:String(sheetName).trim()};
+  const key=m[1].toLowerCase();
+  const levels={"やさしい":1,"かんたん":1,"1":1,"łatwy":1,"latwy":1,"easy":1,
+    "ふつう":2,"2":2,"średni":2,"sredni":2,"medium":2,
+    "むずかしい":3,"3":3,"trudny":3,"hard":3};
+  return levels[key]?{level:levels[key],name:m[2].trim()}
+    :{level:1,name:String(sheetName).trim()};
+}
+$("qImportXlsxBtn").addEventListener("click",()=>
+  $("qImportXlsxFile").click());
+$("qImportXlsxFile").addEventListener("change",async e=>{
+  const file=e.target.files[0]; e.target.value="";
+  if(!file) return;
+  try{
+    if(!window.XLSX) await new Promise((res,rej)=>{
+      const sc=document.createElement("script");
+      sc.src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+      sc.onload=res; sc.onerror=rej; document.head.appendChild(sc);
+    });
+    const wb=window.XLSX.read(await file.arrayBuffer());
+    let made=0,total=0;
+    for(const sheetName of wb.SheetNames){
+      const rows=window.XLSX.utils.sheet_to_json(
+        wb.Sheets[sheetName],{header:1,defval:""});
+      const questions=questionsFromRows(rows);
+      if(!questions.length) continue;
+      const {level,name}=sheetLevelAndName(sheetName);
+      customSets.push({id:newSetId(),name:name.slice(0,60),level,questions});
+      made++; total+=questions.length;
+    }
+    if(!made) throw new Error("no sets");
+    activeSetIdx=customSets.length-1;
+    saveCustomSets(); renderEditor(); updateCustomInfo();
+    msg("qEditorMsg","✅ "+t("importSetsOk")+" ("+made+" / "+total+")","ok");
   }catch(err){ msg("qEditorMsg","⚠️ "+t("importError"),"err"); }
 });
 /* If the teacher edits questions while a room is in the lobby,
