@@ -885,7 +885,7 @@ function variantsOf(canonical){
     const before=set.size;
     for(const s of [...set]){
       for(let i=0;i<s.length-1;i++){
-        if(s[i]==="n" && s[i+1]!=="n" && !"aiueony".includes(s[i+1])){
+        if(s[i]==="n" && s[i-1]!=="n" && s[i+1]!=="n" && !"aiueony".includes(s[i+1])){
           set.add(s.slice(0,i+1)+"n"+s.slice(i+1));
           if("bp".includes(s[i+1])) set.add(s.slice(0,i)+"m"+s.slice(i+1));
         }
