@@ -104,6 +104,41 @@
   .chip{background:#eef6ff;border:2px solid var(--line);border-radius:999px;
     padding:6px 14px;font-weight:800;font-size:15px}
   .chip b{color:var(--blue)}
+  /* ---- lobby layout (from English Spelling Race, Romaji colors):
+     code + QR side by side even on phones, chips in 1-2 rows,
+     START on screen at once, Join + Leave in one row under START,
+     small header with flags. Teacher settings sit below the buttons. ---- */
+  body.in-lobby .wrap{padding-top:8px}
+  body.in-lobby header.top{margin:0 0 8px;gap:8px;flex-wrap:nowrap}
+  body.in-lobby .flag{font-size:22px}
+  body.in-lobby h1{font-size:20px;white-space:nowrap}
+  body.in-lobby h1 .sub{display:none}
+  body.in-lobby .flagbtn{padding:3px 7px;font-size:15px}
+  body.in-lobby #roomCard{padding:14px 16px}
+  .codeqr{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:nowrap}
+  .codecol{flex:1 1 auto;min-width:0;max-width:520px}
+  .codecol .roomcode{margin:4px 0}
+  .qrcol{flex:none;text-align:center}
+  #qrInline{background:#fff;padding:6px;border:2px solid var(--line);
+    border-radius:12px;cursor:pointer;line-height:0}
+  #qrInline img,#qrInline canvas{width:150px;height:150px}
+  .qrhint{font-size:12px;color:var(--muted);font-weight:700;margin-top:4px}
+  body.in-lobby .statline{gap:6px;margin:8px 0 2px}
+  body.in-lobby .chip{padding:4px 10px;font-size:13.5px}
+  body.in-lobby #teacherControls{gap:8px;margin-top:10px;max-width:640px}
+  body.in-lobby #startRaceBtn{order:1;flex:1 1 100%;padding:13px 20px;font-size:21px}
+  body.in-lobby #joinAsPlayerBtn{order:2;flex:1 1 auto;white-space:nowrap}
+  body.in-lobby #leaveBtn{order:3;flex:0 0 auto;white-space:nowrap}
+  #teacherSettings{margin-top:14px;padding-top:10px;border-top:2px dashed var(--line)}
+  #teacherSettings label.f{margin:6px 0 4px;font-size:13px}
+  #teacherSettings select,#teacherSettings input{font-size:16px;padding:9px 10px}
+  @media (max-width:560px){
+    .codeqr{gap:10px}
+    .codecol .roomcode{font-size:clamp(24px,8.2vw,34px);letter-spacing:.1em;padding:8px 2px}
+    #qrInline img,#qrInline canvas{width:min(32vw,150px);height:min(32vw,150px)}
+    body.in-lobby .chip{font-size:13px;padding:4px 9px}
+    body.in-lobby #joinAsPlayerBtn,body.in-lobby #leaveBtn{font-size:14.5px;padding:8px 12px}
+  }
   /* ---- race ---- */
   .qcard{position:sticky;top:8px;z-index:5;text-align:center;padding:16px 14px 14px}
   .qmeta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
@@ -398,13 +433,42 @@
   <section id="viewRace" class="hidden">
     <div class="card" id="roomCard">
       <div id="codeWrap">
-      <div class="center small codelabel" data-i18n="roomCode">レースコード</div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap">
-        <div class="roomcode" id="roomCodeText">------</div>
-        <div id="qrInline" style="background:#fff;padding:8px;border-radius:12px;cursor:pointer" title="QR"></div>
-      </div>
+        <div class="codeqr">
+          <div class="codecol">
+            <div class="center small codelabel" data-i18n="roomCode">レースコード</div>
+            <div class="roomcode" id="roomCodeText">------</div>
+          </div>
+          <div class="qrcol">
+            <div id="qrInline" title="QR"></div>
+            <div class="qrhint" data-i18n="tapQr">🔍 タップで おおきく</div>
+          </div>
+        </div>
       </div>
       <div class="statline" id="roomStats"></div>
+      <div class="btnrow" id="teacherControls">
+        <button class="bigbtn" id="startRaceBtn" type="button" data-i18n="startRace">レース スタート！</button>
+        <button class="ghostbtn hidden" id="resetRaceBtn" type="button" data-i18n="resetRace">もういちど</button>
+        <button class="ghostbtn hidden" id="endRaceBtn" type="button" data-i18n="endRace">おわる</button>
+        <button class="ghostbtn hidden" id="resumeRaceBtn" type="button" data-i18n="resumeRace">▶️ つづける</button>
+        <button class="ghostbtn hidden" id="csvBtn" type="button">CSV</button>
+        <button class="ghostbtn hidden" id="removeIdBtn" type="button" data-i18n="removeId">参加者を けす</button>
+        <button class="ghostbtn" id="copyLinkBtn" type="button" data-i18n="copyLink">リンクを コピー</button>
+        <button class="ghostbtn" id="qrBtn" type="button">QR</button>
+        <button class="ghostbtn hidden" id="joinAsPlayerBtn" type="button" data-i18n="joinAsPlayer">🏁 参加者として はいる</button>
+        <button class="ghostbtn" id="leaveBtn" type="button" data-i18n="leave">でる</button>
+      </div>
+      <div id="joinAsPlayerRow" class="hidden" style="display:flex;gap:8px;margin-top:10px">
+        <input id="teacherNickInput" type="text" maxlength="12" value="先生" style="flex:1">
+        <button class="bigbtn" id="joinAsPlayerGoBtn" type="button" data-i18n="joinGo">はいる</button>
+      </div>
+      <div id="raceMsg"></div>
+      <div id="kbCheckWrap" class="hidden" style="margin-top:12px">
+        <label class="f" data-i18n="kbCheck"></label>
+        <input id="kbCheckInput" type="text" lang="en" inputmode="text" autocomplete="off"
+               autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="abc">
+        <div id="kbCheckWarn" class="kbwarn hidden" data-i18n="kbWarn"></div>
+        <div id="kbCheckOk" class="kbwarn hidden" style="background:#e6f7e6;border-color:#5cb85c;color:#256b25" data-i18n="kbOk"></div>
+      </div>
       <div class="row hidden" id="teacherSettings">
         <div>
           <label class="f" data-i18n="qSource">もんだいの しゅるい</label>
@@ -448,30 +512,6 @@
           <label class="f" data-i18n="setLabel">セット</label>
           <select id="rSetSelect"></select>
         </div>
-      </div>
-      <div class="btnrow" id="teacherControls">
-        <button class="bigbtn" id="startRaceBtn" type="button" data-i18n="startRace">レース スタート！</button>
-        <button class="ghostbtn hidden" id="resetRaceBtn" type="button" data-i18n="resetRace">もういちど</button>
-        <button class="ghostbtn hidden" id="endRaceBtn" type="button" data-i18n="endRace">おわる</button>
-        <button class="ghostbtn hidden" id="resumeRaceBtn" type="button" data-i18n="resumeRace">▶️ つづける</button>
-        <button class="ghostbtn hidden" id="csvBtn" type="button">CSV</button>
-        <button class="ghostbtn hidden" id="removeIdBtn" type="button" data-i18n="removeId">参加者を けす</button>
-        <button class="ghostbtn" id="copyLinkBtn" type="button" data-i18n="copyLink">リンクを コピー</button>
-        <button class="ghostbtn" id="qrBtn" type="button">QR</button>
-        <button class="ghostbtn hidden" id="joinAsPlayerBtn" type="button" data-i18n="joinAsPlayer">🏁 参加者として はいる</button>
-        <button class="ghostbtn" id="leaveBtn" type="button" data-i18n="leave">でる</button>
-      </div>
-      <div id="joinAsPlayerRow" class="hidden" style="display:flex;gap:8px;margin-top:10px">
-        <input id="teacherNickInput" type="text" maxlength="12" value="先生" style="flex:1">
-        <button class="bigbtn" id="joinAsPlayerGoBtn" type="button" data-i18n="joinGo">はいる</button>
-      </div>
-      <div id="raceMsg"></div>
-      <div id="kbCheckWrap" class="hidden" style="margin-top:12px">
-        <label class="f" data-i18n="kbCheck"></label>
-        <input id="kbCheckInput" type="text" lang="en" inputmode="text" autocomplete="off"
-               autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="abc">
-        <div id="kbCheckWarn" class="kbwarn hidden" data-i18n="kbWarn"></div>
-        <div id="kbCheckOk" class="kbwarn hidden" style="background:#e6f7e6;border-color:#5cb85c;color:#256b25" data-i18n="kbOk"></div>
       </div>
     </div>
 
@@ -562,7 +602,7 @@ const I18N = {
     accuracy:"せいかくさ", mistakes:"ミス",
     footer:"ローマ字レース — 40人まで いっしょに きょうそうできます",
     noConfig:"Firebase が まだ せっていされていません。先生が せっていしてから あそべます。",
-    joined:"はいった人", waiting:"先生の スタートを まっています…",joinAsPlayer:"🏁 参加者として はいる",resumeRace:"▶️ つづける",joinGo:"はいる",kbCheck:"⌨️ スタートの まえに チェック！ ここに ローマ字で「abc」と 入力してみてね",kbOk:"✅ OK！ ローマ字で 入力できています",
+    joined:"はいった人", waiting:"先生の スタートを まっています…",joinAsPlayer:"🏁 参加者として はいる",resumeRace:"▶️ つづける",joinGo:"はいる",tapQr:"🔍 タップで おおきく",kbCheck:"⌨️ スタートの まえに チェック！ ここに ローマ字で「abc」と 入力してみてね",kbOk:"✅ OK！ ローマ字で 入力できています",
     getReady:"ようい…", go:"スタート！", finished:"ゴール！",
     question:"もんだい", rank:"いま", placeSuffix:"い",
     nicknameTaken:"その ニックネームは もう つかわれています。べつの なまえに してください。",
@@ -633,7 +673,7 @@ const I18N = {
     accuracy:"Dokładność", mistakes:"Błędy",
     footer:"Wyścig romaji — do 40 uczniów jednocześnie",
     noConfig:"Firebase nie jest jeszcze skonfigurowany. Wyścig ruszy po konfiguracji przez nauczyciela.",
-    joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",joinAsPlayer:"🏁 Dołącz jako uczestnik",resumeRace:"▶️ Wznów",joinGo:"Dołącz",kbCheck:"⌨️ Sprawdź przed startem! Wpisz tu alfabetem: abc",kbOk:"✅ OK! Piszesz alfabetem",
+    joined:"Dołączyło", waiting:"Czekamy na start nauczyciela…",joinAsPlayer:"🏁 Dołącz jako uczestnik",resumeRace:"▶️ Wznów",joinGo:"Dołącz",tapQr:"🔍 Dotknij, aby powiększyć",kbCheck:"⌨️ Sprawdź przed startem! Wpisz tu alfabetem: abc",kbOk:"✅ OK! Piszesz alfabetem",
     getReady:"Przygotuj się…", go:"START!", finished:"META!",
     question:"Pytanie", rank:"Teraz", placeSuffix:". miejsce",
     nicknameTaken:"Ten nickname jest już zajęty. Wybierz inny.",
@@ -705,7 +745,7 @@ const I18N = {
     accuracy:"Accuracy", mistakes:"Mistakes",
     footer:"Romaji Race — up to 40 students at once",
     noConfig:"Firebase is not set up yet. The race will work after the teacher sets it up.",
-    joined:"Joined", waiting:"Waiting for the teacher to start…",joinAsPlayer:"🏁 Join as a participant",resumeRace:"▶️ Resume",joinGo:"Join",kbCheck:"⌨️ Check before the start! Type here with the alphabet: abc",kbOk:"✅ OK! You are typing with the alphabet",
+    joined:"Joined", waiting:"Waiting for the teacher to start…",joinAsPlayer:"🏁 Join as a participant",resumeRace:"▶️ Resume",joinGo:"Join",tapQr:"🔍 Tap to enlarge",kbCheck:"⌨️ Check before the start! Type here with the alphabet: abc",kbOk:"✅ OK! You are typing with the alphabet",
     getReady:"Get ready…", go:"GO!", finished:"FINISH!",
     question:"Question", rank:"Now", placeSuffix:"",
     nicknameTaken:"That nickname is already taken. Choose another one.",
@@ -1026,6 +1066,7 @@ const serverNow = () => Date.now() + state.serverOffset;
 function show(view){
   for(const v of ["viewHome","viewTeacherSetup","viewStudentJoin","viewQuestionEditor","viewRace"])
     $(v).classList.toggle("hidden", v!==view);
+  if(view!=="viewRace") document.body.classList.remove("in-lobby");
   window.scrollTo({top:0});
 }
 document.querySelectorAll("[data-back]").forEach(b =>
@@ -1071,8 +1112,8 @@ function renderAll(){
 let inlineQrFor=null;
 async function renderInlineQr(){
   const box=$("qrInline"); if(!box) return;
-  if(state.mode!=="teacher"||!state.roomCode||(state.room&&state.room.status&&state.room.status!=="lobby")){ box.style.display="none"; return; }
-  box.style.display="";
+  if(state.mode!=="teacher"||!state.roomCode||(state.room&&state.room.status&&state.room.status!=="lobby")){ box.parentElement.style.display="none"; return; }
+  box.parentElement.style.display="";
   if(inlineQrFor===state.roomCode) return;
   inlineQrFor=state.roomCode;
   const url=`${location.origin}${location.pathname}?room=${state.roomCode}`;
@@ -1103,6 +1144,7 @@ function renderRoomHead(){
   const live = r.status==="racing"||r.status==="countdown";
   const doneRace = r.status==="finished";
   $("roomCard").classList.toggle("compact", live||doneRace);
+  document.body.classList.toggle("in-lobby", !live && !doneRace);
   if(live||doneRace){
     const fin = Object.values(state.players).filter(p=>p.finishMs!=null).length;
     $("roomStats").innerHTML =
@@ -1131,7 +1173,8 @@ function renderRoomHead(){
     if(settingsEl.parentElement!==$("settingsSlot"))
       $("settingsSlot").appendChild(settingsEl);
   } else if(settingsEl.parentElement!==$("roomCard")){
-    $("roomCard").insertBefore(settingsEl, $("teacherControls"));
+    /* lobby: settings below START/Join/Leave, so START is on screen */
+    $("roomCard").appendChild(settingsEl);
   }
   settingsEl.classList.toggle("hidden", !isTeacher || live || doneRace);
   if(isTeacher){
