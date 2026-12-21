@@ -2556,10 +2556,16 @@ $("joinAsPlayerBtn").addEventListener("click", ()=>{
 $("joinAsPlayerGoBtn").addEventListener("click", ()=>{
   joinAsPlayer($("teacherNickInput").value.trim().slice(0,12)||"先生");
 });
+/* Nickname comparison ignores fullwidth/halfwidth (２０ = 20,
+   Ｔａｒｏ = taro), letter case and extra spaces. */
+function normNick(n){
+  return String(n||"").normalize("NFKC").toLowerCase()
+    .replace(/\s+/g," ").trim();
+}
 async function joinAsPlayer(nickname){
   if(state.mode!=="teacher"||!fb.db||state.teacherPlaying) return;
   const entries=Object.entries(state.players||{}).map(([id,p])=>({id:Number(id),...p}));
-  if(entries.some(p=>(p.nickname||"").toLowerCase()===nickname.toLowerCase() && p.uid!==fb.uid)){
+  if(entries.some(p=>normNick(p.nickname)===normNick(nickname) && p.uid!==fb.uid)){
     msg("raceMsg","⚠️ "+t("nicknameTaken"),"err"); return;
   }
   const used=new Set(entries.map(p=>p.id));
@@ -2760,7 +2766,7 @@ $("joinBtn").addEventListener("click", async ()=>{
         .map(([id,p])=>({id:Number(id),...p}));
       const mine=entries.find(p=>p.uid===fb.uid);
       const sameName=entries.find(p=>
-        (p.nickname||"").toLowerCase()===nickname.toLowerCase());
+        normNick(p.nickname)===normNick(nickname));
       if(sameName && sameName.uid!==fb.uid){ nicknameTaken=true; break; }
       let slot;
       if(mine) slot=mine.id;
@@ -2796,7 +2802,7 @@ $("joinBtn").addEventListener("click", async ()=>{
     const afterSnap=await get(ref(fb.db,`rooms/${code}/players`));
     const dupes=Object.entries(afterSnap.val()||{})
       .map(([id,p])=>({id:Number(id),...p}))
-      .filter(p=>(p.nickname||"").toLowerCase()===nickname.toLowerCase())
+      .filter(p=>normNick(p.nickname)===normNick(nickname))
       .sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0));
     if(dupes.length>1 && dupes[0].id!==claimedSlot){
       await remove(ref(fb.db,`rooms/${code}/players/${claimedSlot}`))
