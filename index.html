@@ -304,9 +304,31 @@
         <button type="button" id="pinLen4" data-i18n="pin4">4けた PIN</button>
         <button type="button" id="pinLen6" class="active" data-i18n="pin6">6けた PIN</button>
       </div>
+      <label class="small" style="display:flex;gap:8px;align-items:center;margin-top:10px">
+        <input type="checkbox" id="rememberPin" style="width:auto">
+        <span data-i18n="rememberPin"></span></label>
+      <div class="btnrow">
+        <button class="ghostbtn" id="forgotPinBtn" type="button" data-i18n="forgotPin"></button>
+      </div>
+      <div id="forgotBox" class="hidden">
+        <label class="f" data-i18n="recoveryEmailLabel"></label>
+        <input type="email" id="forgotEmailInput" autocomplete="email">
+        <div class="btnrow">
+          <button class="bigbtn green" id="forgotSendBtn" type="button" data-i18n="forgotSend"></button>
+        </div>
+        <p class="small" data-i18n="forgotNote"></p>
+      </div>
       <p class="small" data-i18n="loginNote">メールアドレスは いりません。ログインのときは、アカウント作成のときに きめた IDと PINを いれてください。</p>
     </div>
     <div id="teacherLoginMsg"></div>
+    <div class="loginbox hidden" id="recoveryBox">
+      <label class="f" data-i18n="recoveryEmailLabel"></label>
+      <input type="email" id="recoveryEmailInput" autocomplete="email">
+      <div class="btnrow">
+        <button class="ghostbtn" id="recoverySaveBtn" type="button" data-i18n="recoverySave"></button>
+      </div>
+      <p class="small" data-i18n="recoveryNote"></p>
+    </div>
     <div class="row">
       <div>
         <label class="f" data-i18n="qSource">もんだいの しゅるい</label>
@@ -680,7 +702,7 @@ const I18N = {
     sampleCsv:"⬇ CSV サンプル", importCsv:"⬆ CSVから よむ", importXlsx:"⬆ Excelから よむ", importSetsOk:"セットを よみこみました", saveChange:"💾 へんこうを ほぞん",
     cancelEdit:"やめる", setInfo:"セット：{name}（{n}もん）",
     loginTeacherId:"🔑 ログイン", logout:"ログアウト",
-    teacherIdPlaceholder:"れい：yamada", teacherPinPlaceholder:"PIN",
+    rememberPin:"この デバイスに PINを おぼえる",forgotPin:"PINを わすれた",recoveryEmailLabel:"PINを わすれたときの メール",forgotSend:"メールを おくる",forgotNote:"メールが とどいたら、リンクを ひらいて あたらしい 6けた PINを パスワードに してね。そのあと IDと あたらしい PINで ログインできるよ。",recoverySave:"メールを ほぞん",recoveryNote:"ほぞんすると、その メールに かくにんメールが とどくよ。リンクを ひらくと、PINを わすれたときに メールで なおせるよ。",recoverySent:"✅ メールを おくったよ。メールボックスを みてね。",recoverySaved:"✅ かくにんメールを おくったよ。リンクを ひらいてね。",teacherIdPlaceholder:"れい：yamada", teacherPinPlaceholder:"PIN",
     teacherIdLabel:"先生ID / 3〜24もじ: A-Z, a-z, 0-9, _ -", teacherPinLabel:"PIN（すうじだけ）",
     pinLengthLabel:"アカウント作成のときの PINの ながさ", pin4:"4けた PIN", pin6:"6けた PIN",
     loginNote:"メールアドレスは いりません。ログインのときは、アカウント作成のときに きめた IDと PINを いれてください。",
@@ -753,7 +775,7 @@ const I18N = {
     sampleCsv:"⬇ Przykładowy CSV", importCsv:"⬆ Wczytaj z CSV", importXlsx:"⬆ Wczytaj z Excela", importSetsOk:"Wczytano zestawy", saveChange:"💾 Zapisz zmianę",
     cancelEdit:"Anuluj", setInfo:"Zestaw: {name} ({n} pytań)",
     loginTeacherId:"🔑 Zaloguj", logout:"Wyloguj",
-    teacherIdPlaceholder:"np. yamada", teacherPinPlaceholder:"PIN",
+    rememberPin:"Zapamiętaj PIN na tym urządzeniu",forgotPin:"Zapomniałem PIN-u",recoveryEmailLabel:"Mail do odzyskiwania PIN-u",forgotSend:"Wyślij mail",forgotNote:"Gdy mail przyjdzie, otwórz link i ustaw nowy 6-cyfrowy PIN jako hasło. Potem zaloguj się ID i nowym PIN-em.",recoverySave:"Zapisz mail",recoveryNote:"Po zapisaniu na ten mail przyjdzie wiadomość potwierdzająca. Otwórz link, a odzyskasz PIN mailem, gdy go zapomnisz.",recoverySent:"✅ Mail wysłany. Sprawdź skrzynkę.",recoverySaved:"✅ Wysłano mail potwierdzający. Otwórz link w wiadomości.",teacherIdPlaceholder:"np. yamada", teacherPinPlaceholder:"PIN",
     teacherIdLabel:"ID nauczyciela / 3–24 znaki: A-Z, a-z, 0-9, _ -", teacherPinLabel:"PIN (tylko cyfry)",
     pinLengthLabel:"Długość PIN-u przy tworzeniu konta", pin4:"PIN 4-cyfrowy", pin6:"PIN 6-cyfrowy",
     loginNote:"Bez adresu e-mail. Przy logowaniu wpisz to samo ID i PIN, które wybrałeś przy tworzeniu konta.",
@@ -827,7 +849,7 @@ const I18N = {
     sampleCsv:"⬇ Sample CSV", importCsv:"⬆ Load from CSV", importXlsx:"⬆ Load from Excel", importSetsOk:"Imported sets", saveChange:"💾 Save change",
     cancelEdit:"Cancel", setInfo:"Set: {name} ({n} questions)",
     loginTeacherId:"🔑 Log in", logout:"Sign out",
-    teacherIdPlaceholder:"e.g. yamada", teacherPinPlaceholder:"PIN",
+    rememberPin:"Remember PIN on this device",forgotPin:"Forgot PIN",recoveryEmailLabel:"Email for PIN recovery",forgotSend:"Send email",forgotNote:"When the email arrives, open the link and set a new 6-digit PIN as the password. Then log in with your ID and the new PIN.",recoverySave:"Save email",recoveryNote:"After saving, a confirmation email arrives. Open its link so you can recover your PIN by email.",recoverySent:"✅ Email sent. Check your inbox.",recoverySaved:"✅ Confirmation email sent. Open the link in it.",teacherIdPlaceholder:"e.g. yamada", teacherPinPlaceholder:"PIN",
     teacherIdLabel:"Teacher ID / 3–24 characters: A-Z, a-z, 0-9, _ -", teacherPinLabel:"PIN (digits only)",
     pinLengthLabel:"PIN length when creating an account", pin4:"4-digit PIN", pin6:"6-digit PIN",
     loginNote:"No e-mail address. When logging in, enter the same ID and PIN you chose when creating the account.",
@@ -2405,6 +2427,7 @@ function renderTeacherLogin(){
   }
   $("teacherLoginBox").classList.toggle("hidden",!!teacher);
   $("teacherLogoutBtn").classList.toggle("hidden",!teacher);
+  $("recoveryBox").classList.toggle("hidden",!teacher);
 }
 async function teacherAuth(create){
   if(!firebaseReady()){
@@ -2423,11 +2446,21 @@ async function teacherAuth(create){
     const email=`${teacherId}@romaji-race.local`;
     const password=`romaji-race-${teacherId}-${pin}`;
     const {signInWithEmailAndPassword,createUserWithEmailAndPassword}=fb.authFns;
-    const cred=create
-      ? await createUserWithEmailAndPassword(fb.auth,email,password)
-      : await signInWithEmailAndPassword(fb.auth,email,password);
+    let cred;
+    if(create) cred=await createUserWithEmailAndPassword(fb.auth,email,password);
+    else{
+      try{ cred=await signInWithEmailAndPassword(fb.auth,email,password); }
+      catch(e1){
+        const mail=localStorage.getItem("romajiRaceRecoveryEmail");
+        if(mail){ try{ cred=await signInWithEmailAndPassword(fb.auth,mail,password); }
+          catch(e2){ cred=await signInWithEmailAndPassword(fb.auth,mail,pin); } }
+        else cred=await signInWithEmailAndPassword(fb.auth,email,pin);
+      }
+    }
     fb.user=cred.user; fb.uid=cred.user.uid;
     localStorage.setItem("romajiRaceTeacherId",teacherId);
+    if($("rememberPin").checked) localStorage.setItem("romajiRacePin",pin);
+    else localStorage.removeItem("romajiRacePin");
     $("teacherPinInput").value="";
     renderTeacherLogin();
     msg("teacherLoginMsg","","ok");
@@ -2460,6 +2493,26 @@ for(const id of ["teacherIdInput","teacherPinInput"])
   $(id).addEventListener("keydown",e=>{
     if(e.key==="Enter") $("teacherLoginBtn").click();
   });
+$("forgotPinBtn").addEventListener("click",()=>$("forgotBox").classList.toggle("hidden"));
+$("forgotSendBtn").addEventListener("click",async ()=>{
+  const mail=$("forgotEmailInput").value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){ msg("teacherLoginMsg","⚠️ "+t("teacherIdInvalid"),"warn"); return; }
+  try{
+    await initFirebase();
+    localStorage.setItem("romajiRaceRecoveryEmail",mail);
+    await fb.authFns.sendPasswordResetEmail(fb.auth,mail);
+    msg("teacherLoginMsg",t("recoverySent"),"ok");
+  }catch(e){ fbError(e,"teacherLoginMsg"); }
+});
+$("recoverySaveBtn").addEventListener("click",async ()=>{
+  const mail=$("recoveryEmailInput").value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)||!fb.user){ msg("teacherLoginMsg","⚠️ "+t("teacherIdInvalid"),"warn"); return; }
+  try{
+    await fb.authFns.verifyBeforeUpdateEmail(fb.user,mail);
+    localStorage.setItem("romajiRaceRecoveryEmail",mail);
+    msg("teacherLoginMsg",t("recoverySaved"),"ok");
+  }catch(e){ fbError(e,"teacherLoginMsg"); }
+});
 $("teacherLogoutBtn").addEventListener("click",async ()=>{
   try{
     await fb.authFns.signOut(fb.auth);
@@ -2944,6 +2997,8 @@ $("homeTitle").addEventListener("click", headerHome);
   if(savedNickname) $("sNickname").value=savedNickname;
   const savedTeacherId=localStorage.getItem("romajiRaceTeacherId");
   if(savedTeacherId) $("teacherIdInput").value=savedTeacherId;
+  const savedPin=localStorage.getItem("romajiRacePin");
+  if(savedPin){ $("teacherPinInput").value=savedPin; $("rememberPin").checked=true; }
   $("tPlayers").value=String(savedPlayers());
   for(const id of ["tPlayers"])
     $(id).addEventListener("change",e=>{
