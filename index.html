@@ -2420,6 +2420,10 @@ for(const n of [4,6]) $("pinLen"+n).addEventListener("click",()=>{
 });
 $("teacherLoginBtn").addEventListener("click",()=>teacherAuth(false));
 $("teacherCreateBtn").addEventListener("click",()=>teacherAuth(true));
+for(const id of ["sNickname","teacherNickInput"])
+  $(id).addEventListener("input",e=>{
+    e.target.value=e.target.value.replace(/\s+/g,"");
+  });
 $("teacherPinInput").addEventListener("input",e=>{
   e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6);
 });
@@ -2570,13 +2574,14 @@ $("joinAsPlayerBtn").addEventListener("click", ()=>{
   $("teacherNickInput").focus();
 });
 $("joinAsPlayerGoBtn").addEventListener("click", ()=>{
-  joinAsPlayer($("teacherNickInput").value.trim().slice(0,12)||"先生");
+  joinAsPlayer($("teacherNickInput").value.replace(/\s+/g,"").slice(0,12)||"先生");
 });
 /* Nickname comparison ignores fullwidth/halfwidth (２０ = 20,
-   Ｔａｒｏ = taro), letter case and extra spaces. */
+   Ｔａｒｏ = taro), letter case and spaces (ictsupport32 =
+   ICT support 32). Spaces cannot be typed in a nickname. */
 function normNick(n){
   return String(n||"").normalize("NFKC").toLowerCase()
-    .replace(/\s+/g," ").trim();
+    .replace(/\s+/g,"");
 }
 async function joinAsPlayer(nickname){
   if(state.mode!=="teacher"||!fb.db||state.teacherPlaying) return;
@@ -2761,7 +2766,7 @@ $("sCode").addEventListener("input", e=>{
 });
 $("joinBtn").addEventListener("click", async ()=>{
   const code=$("sCode").value.replace(/[^0-9]/g,"");
-  const nickname=$("sNickname").value.trim().replace(/\s+/g," ").slice(0,12);
+  const nickname=$("sNickname").value.replace(/\s+/g,"").slice(0,12);
   if(!/^[0-9]{6}$/.test(code)||!nickname||/[<>&"']/.test(nickname)){
     msg("studentJoinMsg","⚠️ "+t("enterCodeId"),"warn"); return;
   }
