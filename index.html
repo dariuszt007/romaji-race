@@ -2577,10 +2577,10 @@ $("joinAsPlayerGoBtn").addEventListener("click", ()=>{
   joinAsPlayer($("teacherNickInput").value.replace(/\s+/g,"").slice(0,12)||"先生");
 });
 /* Nickname comparison ignores fullwidth/halfwidth (２０ = 20,
-   Ｔａｒｏ = taro), spaces (ictsupport32 = ict support 32), but letter case
-   matters (ictsupport32 is not ICTsupport32). Spaces cannot be typed. */
+   Ｔａｒｏ = taro), letter case (Taro = taro = TARO) and spaces. Spaces
+   cannot be typed in a nickname. */
 function normNick(n){
-  return String(n||"").normalize("NFKC")
+  return String(n||"").normalize("NFKC").toLowerCase()
     .replace(/\s+/g,"");
 }
 async function joinAsPlayer(nickname){
@@ -2792,7 +2792,13 @@ $("joinBtn").addEventListener("click", async ()=>{
         normNick(p.nickname)===normNick(nickname));
       const sameName=entries.find(p=>
         normNick(p.nickname)===normNick(nickname));
-      if(sameName && sameName.uid!==fb.uid){ nicknameTaken=true; break; }
+      /* The teacher's own nickname is protected: a student can
+         never join with it or replace the teacher's slot, even
+         from a device logged in with the teacher account. */
+      if(sameName && (sameName.uid!==fb.uid ||
+         sameName.uid===roomSnap.val().hostUid)){
+        nicknameTaken=true; break;
+      }
       let slot;
       if(mine) slot=mine.id;
       else{
