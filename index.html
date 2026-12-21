@@ -345,6 +345,7 @@
       <button class="ghostbtn" data-back type="button" data-i18n="back">← もどる</button>
     </div>
     <div id="teacherSetupMsg"></div>
+    <div class="small" style="margin-top:10px" data-i18n="eisuuHint"></div>
   </section>
 
   <!-- ===== STUDENT JOIN ===== -->
@@ -367,6 +368,7 @@
       <button class="ghostbtn" data-back type="button" data-i18n="back">← もどる</button>
     </div>
     <div id="studentJoinMsg"></div>
+    <div class="small" style="margin-top:10px" data-i18n="eisuuHint"></div>
   </section>
 
   <!-- ===== QUESTION EDITOR (teacher) ===== -->
@@ -643,7 +645,7 @@ const I18N = {
     notFinished:"まだ ゴールしていない",
     removeId:"参加者を けす",removeBtn:"🗑️ けす",copiedToPrivate:"🔒 わたしの セットに コピーしました（もとの セットは そのまま）",participantsList:"参加者", enterIdToRemove:"けす 人の ニックネームを いれてください",
     removedByTeacher:"先生が あなたを けしました。もういちど はいってください。",
-    qSource:"もんだいの しゅるい", sourceAll:"つかえる セット ぜんぶ", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", levelAll:"ぜんぶ", randomSet:"🎲 ランダム セット",kbWarn:"⌨️ ローマ字で入力してください。キーボードの「英数」キー（スペースの左）を押してね。またはキーボードを「English」に切り替えてください。Englishキーボードがないときは、設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 → English で追加してください。", noSetsForLevel:"この レベルの セットは ありません",
+    qSource:"もんだいの しゅるい", sourceAll:"つかえる セット ぜんぶ", sourceBuiltin:"よういされた セット", sourcePublic:"みんなの セット", basicSet:"きほん", levelAll:"ぜんぶ", randomSet:"🎲 ランダム セット",eisuuHint:"⌨️ ローマ字を打つときは、キーボードの「英数」キー（スペースの左）を押してね。",kbWarn:"⌨️ ローマ字で入力してください。キーボードの「英数」キー（スペースの左）を押してね。またはキーボードを「English」に切り替えてください。Englishキーボードがないときは、設定 → 一般 → キーボード → キーボード → 新しいキーボードを追加 → English で追加してください。", noSetsForLevel:"この レベルの セットは ありません",
     orderLabel:"じゅんばん", orderSequential:"じゅんばんどおり",
     orderRandom:"ランダム", playersLabel:"参加人数（2〜40）",
     waitingPlayer:"まっています",
@@ -716,7 +718,7 @@ const I18N = {
     notFinished:"nie ukończył",
     removeId:"Usuń uczestnika",removeBtn:"🗑️ Usuń",copiedToPrivate:"🔒 Zapisano jako Twój prywatny zestaw (oryginał bez zmian)",participantsList:"Uczestnicy", enterIdToRemove:"Podaj nickname uczestnika do usunięcia",
     removedByTeacher:"Nauczyciel usunął Cię z wyścigu. Dołącz jeszcze raz.",
-    qSource:"Rodzaj pytań", sourceAll:"Wszystkie dostępne", sourceBuiltin:"Gotowe zestawy", sourcePublic:"Publiczne", basicSet:"きほん", levelAll:"Wszystkie", randomSet:"🎲 Losowy zestaw",kbWarn:"⌨️ Pisz alfabetem (romaji). Naciśnij klawisz 英数 (na lewo od spacji) albo przełącz klawiaturę na English. Jeśli jej nie masz: Ustawienia → Ogólne → Klawiatura → Klawiatury → Dodaj klawiaturę → English.", noSetsForLevel:"Brak zestawów dla tego poziomu",
+    qSource:"Rodzaj pytań", sourceAll:"Wszystkie dostępne", sourceBuiltin:"Gotowe zestawy", sourcePublic:"Publiczne", basicSet:"きほん", levelAll:"Wszystkie", randomSet:"🎲 Losowy zestaw",eisuuHint:"⌨️ Do pisania romaji naciśnij klawisz 英数 (na lewo od spacji).",kbWarn:"⌨️ Pisz alfabetem (romaji). Naciśnij klawisz 英数 (na lewo od spacji) albo przełącz klawiaturę na English. Jeśli jej nie masz: Ustawienia → Ogólne → Klawiatura → Klawiatury → Dodaj klawiaturę → English.", noSetsForLevel:"Brak zestawów dla tego poziomu",
     orderLabel:"Kolejność", orderSequential:"Po kolei",
     orderRandom:"Losowo", playersLabel:"Liczba uczestników (2–40)",
     waitingPlayer:"czeka",
@@ -790,7 +792,7 @@ const I18N = {
     notFinished:"not finished",
     removeId:"Remove participant",removeBtn:"🗑️ Remove",copiedToPrivate:"🔒 Saved as your private set (original unchanged)",participantsList:"Participants", enterIdToRemove:"Enter the nickname to remove",
     removedByTeacher:"The teacher removed you from the race. Join again.",
-    qSource:"Question type", sourceAll:"All available", sourceBuiltin:"Ready-made sets", sourcePublic:"Public", basicSet:"きほん", levelAll:"All", randomSet:"🎲 Random set",kbWarn:"⌨️ Type with the alphabet (romaji). Press the 英数 key (left of the space bar) or switch your keyboard to English. If you do not have it: Settings → General → Keyboard → Keyboards → Add New Keyboard → English.", noSetsForLevel:"No sets for this level",
+    qSource:"Question type", sourceAll:"All available", sourceBuiltin:"Ready-made sets", sourcePublic:"Public", basicSet:"きほん", levelAll:"All", randomSet:"🎲 Random set",eisuuHint:"⌨️ To type romaji, press the 英数 key (left of the space bar).",kbWarn:"⌨️ Type with the alphabet (romaji). Press the 英数 key (left of the space bar) or switch your keyboard to English. If you do not have it: Settings → General → Keyboard → Keyboards → Add New Keyboard → English.", noSetsForLevel:"No sets for this level",
     orderLabel:"Order", orderSequential:"In order",
     orderRandom:"Random", playersLabel:"Participants (2–40)",
     waitingPlayer:"waiting",
