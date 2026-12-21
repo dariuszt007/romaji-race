@@ -2439,7 +2439,11 @@ function renderTeacherLogin(){
   $("teacherLoginBox").classList.toggle("hidden",!!teacher);
   $("teacherLogoutBtn").classList.toggle("hidden",!teacher);
   $("recoveryToggleBtn").classList.toggle("hidden",!teacher);
-  if(!teacher) $("recoveryBox").classList.add("hidden");
+  if(!teacher){
+    $("recoveryBox").classList.add("hidden");
+    const savedPin=localStorage.getItem("romajiRacePin");
+    if(savedPin){ $("teacherPinInput").value=savedPin; $("rememberPin").checked=true; }
+  }
 }
 async function teacherAuth(create){
   if(!firebaseReady()){
