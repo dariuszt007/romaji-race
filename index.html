@@ -165,6 +165,13 @@
     box-shadow:0 6px 0 #8c1d18}
   #leaveConfirmYes:active{box-shadow:0 2px 0 #8c1d18}
   #typeInput{position:absolute;opacity:0;pointer-events:none;height:1px;width:1px}
+  #recoveryToggleBtn{border:2px solid #f5a623;font-weight:800}
+  #recoveryBox{background:#f4f8fc;border:2px solid #d7e3ef;border-radius:16px;
+    padding:14px;margin-top:10px}
+  #recoveryBox .recrow{display:flex;gap:8px}
+  #recoveryBox input{flex:1}
+  #recoverySaveBtn{background:#2e9e4f;color:#fff;border:0;border-radius:12px;
+    padding:12px 18px;font-weight:800;cursor:pointer}
   .kbwarn{background:#fff3cd;border:2px solid #f0ad4e;color:#7a5200;border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:700;text-align:center}
   .kbcard{background:#fff8e1;border:3px solid #f5a623;border-radius:18px;
     padding:16px;margin-top:12px}
@@ -323,11 +330,11 @@
       <p class="small" data-i18n="loginNote">メールアドレスは いりません。ログインのときは、アカウント作成のときに きめた IDと PINを いれてください。</p>
     </div>
     <div id="teacherLoginMsg"></div>
-    <div class="loginbox hidden" id="recoveryBox">
+    <div class="hidden" id="recoveryBox">
       <label class="f" data-i18n="recoveryEmailLabel"></label>
-      <input type="email" id="recoveryEmailInput" autocomplete="email">
-      <div class="btnrow">
-        <button class="ghostbtn" id="recoverySaveBtn" type="button" data-i18n="recoverySave"></button>
+      <div class="recrow">
+        <input type="email" id="recoveryEmailInput" autocomplete="email" placeholder="np. yamada@school.jp">
+        <button id="recoverySaveBtn" type="button" data-i18n="recoverySave"></button>
       </div>
       <p class="small" data-i18n="recoveryNote"></p>
     </div>
