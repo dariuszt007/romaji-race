@@ -2577,10 +2577,10 @@ $("joinAsPlayerGoBtn").addEventListener("click", ()=>{
   joinAsPlayer($("teacherNickInput").value.replace(/\s+/g,"").slice(0,12)||"先生");
 });
 /* Nickname comparison ignores fullwidth/halfwidth (２０ = 20,
-   Ｔａｒｏ = taro), letter case and spaces (ictsupport32 =
-   ICT support 32). Spaces cannot be typed in a nickname. */
+   Ｔａｒｏ = taro), spaces (ictsupport32 = ict support 32), but letter case
+   matters (ictsupport32 is not ICTsupport32). Spaces cannot be typed. */
 function normNick(n){
-  return String(n||"").normalize("NFKC").toLowerCase()
+  return String(n||"").normalize("NFKC")
     .replace(/\s+/g,"");
 }
 async function joinAsPlayer(nickname){
