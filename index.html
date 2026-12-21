@@ -2250,21 +2250,34 @@ document.addEventListener("keydown", e=>{
   }
 });
 $("qCard").addEventListener("click", ()=> $("typeInput").focus());
+/* Japanese romaji IME shows underlined letters (KKKKK) before
+   converting to kana: that is composition, not an English keyboard.
+   Composition = warning, never OK. */
+let kbComposing=false;
 function kbCheckUpdate(e){
   const v=e.target.value;
   const kana=/[\u3040-\u30ff\u4e00-\u9fff]/.test(v);
-  $("kbCheckWarn").classList.toggle("hidden", !kana);
-  $("kbCheckOk").classList.toggle("hidden", !(v && !kana && /[a-zA-Z]/.test(v)));
+  const bad=kana||kbComposing||e.isComposing;
+  $("kbCheckWarn").classList.toggle("hidden", !bad);
+  $("kbCheckOk").classList.toggle("hidden", !(v && !bad && /[a-zA-Z]/.test(v)));
 }
 $("kbCheckInput").addEventListener("input", kbCheckUpdate);
-$("kbCheckInput").addEventListener("compositionupdate", kbCheckUpdate);
-$("kbCheckInput").addEventListener("compositionend", kbCheckUpdate);
+$("kbCheckInput").addEventListener("compositionstart", e=>{
+  kbComposing=true; kbCheckUpdate(e);
+});
+$("kbCheckInput").addEventListener("compositionupdate", e=>{
+  kbComposing=true; kbCheckUpdate(e);
+});
+$("kbCheckInput").addEventListener("compositionend", e=>{
+  kbComposing=false; kbCheckUpdate(e);
+});
 $("typeInput").addEventListener("input", e=>{
   if(!$("leaveConfirm").classList.contains("hidden")){
     e.target.value=state.typed; return;
   }
   const raw=e.target.value;
-  $("kbWarn").classList.toggle("hidden", !/[\u3040-\u30ff\u4e00-\u9fff]/.test(raw));
+  $("kbWarn").classList.toggle("hidden",
+    !(e.isComposing || /[\u3040-\u30ff\u4e00-\u9fff]/.test(raw)));
   const v=raw.toLowerCase();
   if(v.length>state.typed.length){
     for(const ch of v.slice(state.typed.length)) handleKey(ch);
