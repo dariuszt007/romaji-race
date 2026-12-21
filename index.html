@@ -2251,6 +2251,7 @@ function handleKey(key){
       }
     } else syncMyPlayer(false);
   } else {
+    if(window.__composingInput) return;
     state.mistakes++;
     const card=$("qCard");
     card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
@@ -2267,7 +2268,9 @@ document.addEventListener("keydown", e=>{
   if(e.metaKey||e.ctrlKey||e.altKey) return;
   const key = e.key.length===1 ? e.key.toLowerCase() : e.key;
   if(key==="Backspace" || /^[a-z-]$/.test(key)){
-    e.preventDefault(); handleKey(key);
+    e.preventDefault();
+    if(!e.isComposing && /^[a-z-]$/.test(key)) $("kbWarn").classList.add("hidden");
+    handleKey(key);
     $("typeInput").value = state.typed;
   }
 });
@@ -2277,6 +2280,8 @@ $("qCard").addEventListener("click", ()=> $("typeInput").focus());
    Composition = warning, never OK. */
 let kbComposing=false;
 function kbCheckUpdate(e){
+  if(!kbComposing && !e.isComposing && /[a-zA-Z]/.test(e.target.value))
+    e.target.value=e.target.value.replace(/[\u3040-\u30ff\u4e00-\u9fff]/g,"");
   const v=e.target.value;
   const kana=/[\u3040-\u30ff\u4e00-\u9fff]/.test(v);
   const bad=kana||kbComposing||e.isComposing;
@@ -2302,7 +2307,9 @@ $("typeInput").addEventListener("input", e=>{
     !(e.isComposing || /[\u3040-\u30ff\u4e00-\u9fff]/.test(raw)));
   const v=raw.toLowerCase();
   if(v.length>state.typed.length){
+    window.__composingInput=!!e.isComposing;
     for(const ch of v.slice(state.typed.length)) handleKey(ch);
+    window.__composingInput=false;
   } else if(v.length<state.typed.length){
     handleKey("Backspace");
   }
