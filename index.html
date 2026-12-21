@@ -242,8 +242,8 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="flag">🏁</div>
-    <h1><span data-i18n="title">ローマ字レース</span>
+    <div class="flag" id="homeFlag" role="button" tabindex="0" style="cursor:pointer">🏁</div>
+    <h1 id="homeTitle" role="button" tabindex="0" style="cursor:pointer"><span data-i18n="title">ローマ字レース</span>
       <span class="sub" data-i18n="subtitle">みんなで ローマ字タイピング きょうそう！</span></h1>
     <div class="spacer"></div>
     <div class="langbtns">
@@ -2925,6 +2925,13 @@ $("leaveConfirmYes").addEventListener("click", ()=>{
   goHome();
 });
 $("backHomeBtn").addEventListener("click", goHome);
+/* Flag / title always go home; in a room ask first, like Leave. */
+function headerHome(){
+  if(!$("viewRace").classList.contains("hidden") && state.room) askLeave();
+  else show("viewHome");
+}
+$("homeFlag").addEventListener("click", headerHome);
+$("homeTitle").addEventListener("click", headerHome);
 
 /* ================= Init ================= */
 (function init(){
