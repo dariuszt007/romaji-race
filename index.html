@@ -2454,7 +2454,10 @@ function listenRoom(){
     state.room=room;
     state.players=players||{};
     if(state.mode==="student" && state.myId!=null &&
-       !state.players[state.myId]){
+       (!state.players[state.myId] ||
+        (state.myNickname &&
+         normNick(state.players[state.myId].nickname)!==
+           normNick(state.myNickname)))){
       if(fb.unsub){ fb.unsub(); fb.unsub=null; }
       stopTick(); state.mode=null; state.myId=null;
       show("viewStudentJoin");
@@ -2582,7 +2585,10 @@ async function joinAsPlayer(nickname){
     msg("raceMsg","⚠️ "+t("nicknameTaken"),"err"); return;
   }
   const used=new Set(entries.map(p=>p.id));
-  const mine=entries.find(p=>p.uid===fb.uid);
+  /* Same account on another device (e.g. teacher logged in on the
+     phone too) must not take over a slot with a different nickname. */
+  const mine=entries.find(p=>p.uid===fb.uid &&
+    normNick(p.nickname)===normNick(nickname));
   /* teacher gets an extra place: participants +1, students keep theirs */
   const newMax=Math.min(40,maxPlayers()+1);
   if(!mine && newMax>maxPlayers()){
@@ -2777,7 +2783,8 @@ $("joinBtn").addEventListener("click", async ()=>{
       const players=playersSnap.val()||{};
       const entries=Object.entries(players)
         .map(([id,p])=>({id:Number(id),...p}));
-      const mine=entries.find(p=>p.uid===fb.uid);
+      const mine=entries.find(p=>p.uid===fb.uid &&
+        normNick(p.nickname)===normNick(nickname));
       const sameName=entries.find(p=>
         normNick(p.nickname)===normNick(nickname));
       if(sameName && sameName.uid!==fb.uid){ nicknameTaken=true; break; }
