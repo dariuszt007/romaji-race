@@ -901,11 +901,6 @@
         <h2 data-i18n="student">児童</h2>
         <p data-i18n="studentDesc">コードと ニックネームで はいる</p>
       </div>
-      <div class="mode" id="modeDemo" role="button" tabindex="0">
-        <div class="ico">🏎️</div>
-        <h2 data-i18n="demo">れんしゅう</h2>
-        <p data-i18n="demoDesc">コンピュータと レース</p>
-      </div>
       <div class="mode" id="modeBattle" role="button" tabindex="0">
         <div class="ico">⚔️</div>
         <h2 data-i18n="battle">たたかい</h2>
@@ -1142,67 +1137,6 @@
     </div>
     <div id="studentJoinMsg"></div>
     <div class="small" style="margin-top:10px" data-i18n="eisuuHint"></div>
-  </section>
-
-  <!-- ===== DEMO / TRAINING SETUP ===== -->
-  <section id="viewDemoSetup" class="card hidden">
-    <h2 data-i18n="demoSetup">れんしゅうレース</h2>
-    <div class="row">
-      <div>
-        <label class="f" data-i18n="qSource">もんだいの しゅるい</label>
-        <select id="dSource">
-          <option value="all" data-i18n="sourceAll">つかえる セット ぜんぶ</option>
-          <option value="builtin" data-i18n="sourceBuiltin">よういされた セット</option>
-          <option value="custom" data-i18n="sourceCustom">わたしの もんだい</option>
-          <option value="public" data-i18n="sourcePublic">みんなの セット</option>
-        </select>
-      </div>
-      <div>
-        <label class="f">&nbsp;</label>
-        <button class="ghostbtn" id="editQuestionsDemoBtn" type="button"
-          data-i18n="editQuestions">📚 わたしの セット</button>
-      </div>
-    </div>
-    <div id="dSetWrap" class="hidden">
-      <label class="f" data-i18n="setLabel">セット</label>
-      <select id="dSetSelect"></select>
-    </div>
-    <div class="row">
-      <div>
-        <label class="f" data-i18n="nickname">ニックネーム</label>
-        <input type="text" id="dNickname" maxlength="12" autocomplete="off"
-               spellcheck="false" placeholder="たろう">
-      </div>
-      <div>
-        <label class="f" data-i18n="level">レベル</label>
-        <select id="dLevel">
-          <option value="0" data-i18n="levelAll">ぜんぶ</option>
-          <option value="1" data-i18n="level1">1 やさしい</option>
-          <option value="2" data-i18n="level2">2 ふつう</option>
-          <option value="3" data-i18n="level3">3 むずかしい</option>
-        </select>
-      </div>
-      <div>
-        <label class="f" data-i18n="qCount">もんだい数</label>
-        <select id="dCount"></select>
-      </div>
-      <div>
-        <label class="f" data-i18n="orderLabel">じゅんばん</label>
-        <select id="dOrder">
-          <option value="sequential" data-i18n="orderSequential">じゅんばんどおり</option>
-          <option value="random" selected data-i18n="orderRandom">ランダム</option>
-        </select>
-      </div>
-      <div>
-        <label class="f" data-i18n="playersLabel">参加人数（2〜40）</label>
-        <input type="number" id="dPlayers" min="2" max="40" value="40" inputmode="numeric">
-      </div>
-    </div>
-    <div id="demoSetupMsg"></div>
-    <div class="btnrow">
-      <button class="bigbtn green" id="demoStartBtn" type="button" data-i18n="start">スタート</button>
-      <button class="ghostbtn" data-back type="button" data-i18n="back">← もどる</button>
-    </div>
   </section>
 
   <!-- ===== QUESTION EDITOR (teacher) ===== -->
@@ -1560,7 +1494,6 @@ const I18N = {
     title:"ローマ字レース", subtitle:"みんなで ローマ字タイピング きょうそう！",
     teacher:"先生", teacherDesc:"レースを つくる",
     student:"児童", studentDesc:"コードと ニックネームで はいる",
-    demo:"れんしゅう", demoDesc:"コンピュータと レース",
     battle:"たたかい", battleDesc:"キャラクターで バトル！",
     battleSetup:"⚔️ たたかい", chooseChar:"キャラクターを えらんでね",
     groupAnime:"🌸 アニメ", groupJapanese:"⛩️ にほん",
@@ -1591,7 +1524,6 @@ const I18N = {
     teamLose:"まけ… つぎは チームで がんばろう！",
     teamNote:"10もん。🔵あおチーム vs 🔴あかチーム。チームは じどうで きまるよ。もんだいを とくと ⭐が とんで こうげき！ ミスなしが つづくと 🔥コンボで ダメージ アップ＋チームに 🛡️シールド。みんなで せめると チームチャージ！ HPが 0に なったら まけだよ。",
     teamCombo:"コンボ", teamShield:"シールド", teamCharge:"チームチャージ！", teamKo:"K.O. 🏆",
-    demoSetup:"れんしゅうレース", start:"スタート", demoNote:"れんしゅう",
     enterNickname:"ニックネームを いれてください。", botName:"コンピュータ",
     teacherSetup:"先生：レースを つくる", level:"レベル",
     level1:"1 やさしい", level2:"2 ふつう", level3:"3 むずかしい",
@@ -1601,7 +1533,7 @@ const I18N = {
     startRace:"レース スタート！", resetRace:"🔁 もういちど", endRace:"⏹️ おわる",
     copyLink:"リンクを コピー", leave:"🚪 でる", leaveConfirm:"ほんとうに レースから でますか？",
     leaveConfirmTeacher:"ほんとうに レースから でますか？ 先生が いなくなります。",
-    leaveConfirmDemo:"ほんとうに れんしゅうを やめますか？", stay:"← のこる", backHome:"🏠 ホームに もどる",
+    stay:"← のこる", backHome:"🏠 ホームに もどる",
     results:"けっか", place:"じゅんい", time:"タイム",
     accuracy:"せいかくさ", mistakes:"ミス",
     footer:"ローマ字レース — 40人まで いっしょに きょうそうできます",
@@ -1666,7 +1598,6 @@ const I18N = {
     title:"Wyścig romaji", subtitle:"Konkurs pisania romaji dla całej klasy!",
     teacher:"Nauczyciel", teacherDesc:"Tworzy wyścig",
     student:"Uczeń", studentDesc:"Wchodzi kodem i nickname",
-    demo:"Trening", demoDesc:"Wyścig z komputerem",
     battle:"Walka", battleDesc:"Bitwa postaci!",
     battleSetup:"⚔️ Walka", chooseChar:"Wybierz swoją postać",
     groupAnime:"🌸 Anime", groupJapanese:"⛩️ Japońskie",
@@ -1697,7 +1628,6 @@ const I18N = {
     teamLose:"Przegrana… Następnym razem drużyna da radę!",
     teamNote:"10 pytań. 🔵 Niebiescy kontra 🔴 Czerwoni — drużyna przydziela się sama. Rozwiązane pytanie = ⭐ leci i atakuje przeciwną drużynę! Odpowiedzi bez błędu z rzędu = 🔥 kombos (mocniejszy atak) i 🛡️ tarcza dla drużyny. Wspólny atak kilku osób = szarża drużyny! HP 0 = przegrana.",
     teamCombo:"Kombos", teamShield:"Tarcza", teamCharge:"Szarża drużyny!", teamKo:"K.O. 🏆",
-    demoSetup:"Wyścig treningowy", start:"Start", demoNote:"Trening",
     enterNickname:"Wpisz nickname.", botName:"Komputer",
     teacherSetup:"Nauczyciel: utwórz wyścig", level:"Poziom",
     level1:"1 łatwy", level2:"2 średni", level3:"3 trudny",
@@ -1707,7 +1637,7 @@ const I18N = {
     startRace:"Start wyścigu!", resetRace:"🔁 Jeszcze raz", endRace:"⏹️ Zakończ",
     copyLink:"Kopiuj link", leave:"🚪 Wyjdź", leaveConfirm:"Czy na pewno chcesz wyjść z wyścigu?",
     leaveConfirmTeacher:"Czy na pewno chcesz wyjść? Nauczyciel opuści pokój.",
-    leaveConfirmDemo:"Czy na pewno zakończyć trening?", stay:"← Zostań", backHome:"🏠 Wróć do ekranu początkowego",
+    stay:"← Zostań", backHome:"🏠 Wróć do ekranu początkowego",
     results:"Wyniki", place:"Miejsce", time:"Czas",
     accuracy:"Dokładność", mistakes:"Błędy",
     footer:"Wyścig romaji — do 40 uczniów jednocześnie",
@@ -1773,7 +1703,6 @@ const I18N = {
     title:"Romaji Race", subtitle:"A romaji typing race for the whole class!",
     teacher:"Teacher", teacherDesc:"Create a race",
     student:"Student", studentDesc:"Join with a code and nickname",
-    demo:"Practice", demoDesc:"Race against the computer",
     battle:"Battle", battleDesc:"Character battle!",
     battleSetup:"⚔️ Battle", chooseChar:"Choose your character",
     groupAnime:"🌸 Anime", groupJapanese:"⛩️ Japanese",
@@ -1804,7 +1733,6 @@ const I18N = {
     teamLose:"Your team loses… Try again together!",
     teamNote:"10 questions. 🔵 Blue vs 🔴 Red — your team is assigned automatically. Finish a question and a ⭐ flies at the other team! No-mistake answers in a row build a 🔥 combo (stronger attacks) and a 🛡️ shield for your team. Attack together for a team charge! HP 0 = your team loses.",
     teamCombo:"Combo", teamShield:"Shield", teamCharge:"Team charge!", teamKo:"K.O. 🏆",
-    demoSetup:"Practice race", start:"Start", demoNote:"Practice",
     enterNickname:"Enter a nickname.", botName:"Computer",
     teacherSetup:"Teacher: create a race", level:"Level",
     level1:"1 easy", level2:"2 medium", level3:"3 hard",
@@ -1814,7 +1742,7 @@ const I18N = {
     startRace:"Start race!", resetRace:"🔁 Race again", endRace:"⏹️ Finish",
     copyLink:"Copy link", leave:"🚪 Leave", leaveConfirm:"Leave the race? Are you sure?",
     leaveConfirmTeacher:"Leave the race? The teacher will leave the room.",
-    leaveConfirmDemo:"Leave the training? Are you sure?", stay:"← Stay", backHome:"🏠 Back to start",
+    stay:"← Stay", backHome:"🏠 Back to start",
     results:"Results", place:"Place", time:"Time",
     accuracy:"Accuracy", mistakes:"Mistakes",
     footer:"Romaji Race — up to 40 students at once",
@@ -2052,7 +1980,7 @@ function variantsOf(canonical){
 /* ================= State ================= */
 const $ = id => document.getElementById(id);
 const state = {
-  mode: null,            // "teacher" | "student"
+  mode: null,            // "teacher" | "student" | "cpu" (local battle)
   roomCode: null,
   myId: null,            // internal slot 1..maxPlayers
   teacherPlaying: false,
@@ -2063,7 +1991,7 @@ const state = {
   qIndex: 0, typed: "", variants: [], correctChars: 0, mistakes: 0,
   totalChars: 1, startedAt: 0, finished: false, finishMs: null,
   tickTimer: null,
-  demoBots: null, demoTimer: null,
+  cpuTimer: null,
   battle: null,          // battle mode state (see Battle section)
   lastSync: 0, serverOffset: 0
 };
@@ -2081,8 +2009,7 @@ function rememberPlayers(v){
   localStorage.setItem("romajiRacePlayers",String(n));
   const tid=localStorage.getItem("romajiRaceTeacherId");
   if(tid) localStorage.setItem("romajiRacePlayers_"+tid,String(n));
-  for(const id of ["tPlayers","dPlayers"])
-    if(document.activeElement!==$(id)) $(id).value=String(n);
+  if(document.activeElement!==$("tPlayers")) $("tPlayers").value=String(n);
   savePlayersToAccount(n);
   return n;
 }
@@ -2122,8 +2049,7 @@ function savedCount(){
 function rememberCount(v){
   const n=COUNT_CHOICES.includes(Number(v))?Number(v):10;
   localStorage.setItem("romajiRaceCount",String(n));
-  for(const id of ["tCount","dCount"])
-    if(document.activeElement!==$(id)) $(id).value=String(n);
+  if(document.activeElement!==$("tCount")) $("tCount").value=String(n);
   return n;
 }
 function savedOrder(){
@@ -2133,15 +2059,14 @@ function savedOrder(){
 function rememberOrder(v){
   const order=v==="sequential"?"sequential":"random";
   localStorage.setItem("romajiRaceOrder",order);
-  for(const id of ["tOrder","dOrder"])
-    if(document.activeElement!==$(id)) $(id).value=order;
+  if(document.activeElement!==$("tOrder")) $("tOrder").value=order;
   return order;
 }
 const firebaseReady = () => !!(firebaseConfig.apiKey && firebaseConfig.databaseURL && firebaseConfig.projectId);
 const serverNow = () => Date.now() + state.serverOffset;
 
 function show(view){
-  for(const v of ["viewHome","viewTeacherSetup","viewStudentJoin","viewDemoSetup","viewBattleSetup","viewQuestionEditor","viewRace"])
+  for(const v of ["viewHome","viewTeacherSetup","viewStudentJoin","viewBattleSetup","viewQuestionEditor","viewRace"])
     $(v).classList.toggle("hidden", v!==view);
   if(view!=="viewRace") document.body.classList.remove("in-lobby");
   const rb=document.getElementById("recoveryBox"); if(rb) rb.classList.add("hidden");
@@ -2150,7 +2075,6 @@ function show(view){
 document.querySelectorAll("[data-back]").forEach(b =>
   b.addEventListener("click", () => show("viewHome")));
 $("modeStudent").addEventListener("click", () => show("viewStudentJoin"));
-$("modeDemo").addEventListener("click", () => show("viewDemoSetup"));
 $("modeBattle").addEventListener("click", () => { show("viewBattleSetup"); renderBattleSetup(); scheduleTakenFetch(); });
 
 const msgTimers={};
@@ -2254,7 +2178,7 @@ async function renderInlineQr(){
 }
 function renderRoomHead(){
   $("roomCodeText").textContent = state.battle&&state.battle.kind==="cpu" ? "⚔️"
-    : state.mode==="demo" ? "🏎️" : (state.roomCode||"------");
+    : (state.roomCode||"------");
   /* code + QR beside it only in the lobby; QR button stays */
   $("codeWrap").classList.toggle("hidden",
     !!(state.room&&state.room.status&&state.room.status!=="lobby"));
@@ -2277,7 +2201,7 @@ function renderRoomHead(){
     const fin = Object.values(state.players).filter(p=>p.finishMs!=null).length;
     $("roomStats").innerHTML =
       `<span class="chip">🏁 <b><span style="color:#2e9e4f">${fin}</span> / ${n}</b></span>`+
-      `<span class="chip"><b>${state.mode==="demo"?t("demoNote"):statusText}</b></span>`+
+      `<span class="chip"><b>${statusText}</b></span>`+
       (state.myId?`<span class="chip">${carFor(state.myId)} <b>${esc(state.myNickname||"")}</b></span>`:"");
   } else {
     $("roomStats").innerHTML =
@@ -2459,7 +2383,7 @@ function racePhase(){
 }
 let _hlCache={key:"",covered:0,nextPressable:false};
 function renderQuestion(){
-  const isPlayer = state.mode==="student" || state.mode==="demo" || state.teacherPlaying;
+  const isPlayer = state.mode==="student" || state.mode==="cpu" || state.teacherPlaying;
   const phase = racePhase();
   const showQ = isPlayer && phase!=="lobby" &&
     !(state.battle && state.battle.over) &&
@@ -2956,7 +2880,6 @@ function openEditor(returnView){
   show("viewQuestionEditor");
 }
 $("editQuestionsSetupBtn").addEventListener("click",()=>openEditor("viewTeacherSetup"));
-$("editQuestionsDemoBtn").addEventListener("click",()=>openEditor("viewDemoSetup"));
 $("editQuestionsRoomBtn").addEventListener("click",()=>openEditor("viewRace"));
 let setChosenByUser=false;
 function updateCustomInfo(){
@@ -2964,7 +2887,6 @@ function updateCustomInfo(){
   for(const [wrapId,selId,sourceId,levelId] of
       [["tSetWrap","tSetSelect","tSource","tLevel"],
        ["rSetWrap","rSetSelect","rSource","rLevel"],
-       ["dSetWrap","dSetSelect","dSource","dLevel"],
        ["bSetWrap","bSetSelect","bSource","bLevel"]]){
     const wrap=$(wrapId), sel=$(selId);
     if(!wrap||!sel) continue;
@@ -2977,9 +2899,8 @@ function updateCustomInfo(){
   }
   $("tLevel").disabled=false;
   renderCountOptions("tCount",$("tSource").value,Number($("tLevel").value),$("tSetSelect").value==="-2");
-  renderCountOptions("dCount",$("dSource").value,Number($("dLevel").value),$("dSetSelect").value==="-2");
 }
-for(const selId of ["tSetSelect","rSetSelect","dSetSelect","bSetSelect"])
+for(const selId of ["tSetSelect","rSetSelect","bSetSelect"])
   $(selId).addEventListener("change",async e=>{
     if(selId==="tSetSelect") setChosenByUser=true;
     const idx=Number(e.target.value);
@@ -3000,10 +2921,6 @@ $("qEditorBackBtn").addEventListener("click",async ()=>{
       $("tSource").value="custom";
       $("tSource").dispatchEvent(new Event("change",{bubbles:true}));
     }
-    if(editorReturnView==="viewDemoSetup"&&$("dSource").value!=="custom"){
-      $("dSource").value="custom";
-      $("dSource").dispatchEvent(new Event("change",{bubbles:true}));
-    }
     if(editorReturnView==="viewBattleSetup"&&$("bSource").value!=="custom"){
       $("bSource").value="custom";
       $("bSource").dispatchEvent(new Event("change",{bubbles:true}));
@@ -3017,7 +2934,6 @@ $("qEditorBackBtn").addEventListener("click",async ()=>{
   setChosenByUser=true;
   $("tSetSelect").value=String(activeSetIdx);
   $("rSetSelect").value=String(activeSetIdx);
-  $("dSetSelect").value=String(activeSetIdx);
   updateCustomInfo();
   show(editorReturnView);
   renderAll();
@@ -3399,10 +3315,9 @@ function syncMyPlayer(force){
     finishMs: state.finishMs,
     online: true
   };
-  if(state.mode==="demo"){
+  if(state.mode==="cpu"){ /* local battle vs computer: no Firebase */
     Object.assign(state.players[state.myId]||{}, entry);
-    if(state.battle) renderBattle();
-    else { renderTracks(); renderResults(); }
+    renderBattle();
     return;
   }
   if((state.mode!=="student" && !state.teacherPlaying) || !fb.db) return;
@@ -3458,7 +3373,7 @@ document.addEventListener("keydown", e=>{
      (e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.target.tagName==="SELECT")) return;
   if($("viewRace").classList.contains("hidden")) return;
   if(!$("leaveConfirm").classList.contains("hidden")) return;
-  if(state.mode!=="student" && state.mode!=="demo" && !state.teacherPlaying) return;
+  if(state.mode!=="student" && state.mode!=="cpu" && !state.teacherPlaying) return;
   if(e.metaKey||e.ctrlKey||e.altKey) return;
   const key = e.key.length===1 ? e.key.toLowerCase() : e.key;
   if(key==="Backspace" || /^[a-z-]$/.test(key)){
@@ -3534,88 +3449,8 @@ function startTick(){
 }
 function stopTick(){ if(state.tickTimer) clearInterval(state.tickTimer); state.tickTimer=null; }
 
-/* ================= Demo / training (no Firebase) ================= */
-$("demoStartBtn").addEventListener("click", ()=>{
-  const nickname=$("dNickname").value.trim().replace(/\s+/g," ").slice(0,12);
-  if(!nickname||/[<>&"']/.test(nickname)){
-    msg("demoSetupMsg","⚠️ "+t("enterNickname"),"warn");
-    return;
-  }
-  const source=$("dSource").value;
-  const randomSet=$("dSetSelect").value==="-2";
-  const chosenSet=selectedSetFor(source,Number($("dLevel").value));
-  if(!randomSet&&source!=="builtin"&&(!chosenSet||!chosenSet.questions.length)){
-    openEditor("viewDemoSetup");
-    msg("qEditorMsg","⚠️ "+t("emptySet"),"warn");
-    return;
-  }
-  const filterLevel=Number($("dLevel").value);
-  const raceLevel=randomSet?filterLevel:
-    (filterLevel||(chosenSet?chosenSet.level||1:1));
-  const players=rememberPlayers($("dPlayers").value);
-  $("dPlayers").value=String(players);
-  msg("demoSetupMsg","","ok");
-  localStorage.setItem("romajiRaceNickname",nickname);
-  state.mode="demo"; state.myId=1; state.myNickname=nickname;
-  state.roomCode=null; state.teacherPlaying=false;
-  state.room={status:"countdown",level:raceLevel||1,
-    count:effectiveCount(source,rememberCount($("dCount").value),raceLevel||1,randomSet),
-    source:source==="builtin"?"builtin":"custom",
-    order:rememberOrder($("dOrder").value),
-    maxPlayers:players,
-    questionsJson:raceQuestionsJson(source,raceLevel||1,randomSet),
-    seed:Math.floor(Math.random()*1e9),
-    startAt:Date.now()+3000,hostUid:null,createdAt:Date.now()};
-  setupRaceLocal(0);
-  state.players={};
-  const baseSpeed={1:[0.8,2.0],2:[0.9,2.4],3:[1.0,2.8]}[state.room.level]||[0.9,2.4];
-  state.demoBots={};
-  for(let id=1;id<=players;id++){
-    state.players[id]={nickname:id===1?nickname:t("botName")+(id-1),
-      progress:0,qIndex:0,correctChars:0,mistakes:0,finishMs:null,online:true};
-    if(id!==1){
-      state.demoBots[id]={
-        cps: baseSpeed[0]+Math.random()*(baseSpeed[1]-baseSpeed[0]),
-        mistakes: Math.floor(Math.random()*9)
-      };
-    }
-  }
-  show("viewRace"); renderAll(); startTick();
-  setTimeout(()=>$("typeInput").focus(),50);
-  let last=Date.now();
-  clearInterval(state.demoTimer);
-  state.demoTimer=setInterval(()=>{
-    const now=Date.now(), dt=(now-last)/1000; last=now;
-    if(state.mode!=="demo"||!state.room){ clearInterval(state.demoTimer); return; }
-    if(now<state.room.startAt) return;
-    if(state.room.status==="countdown"){ state.room.status="racing"; renderRoomHead(); }
-    let allDone=true;
-    for(const [idStr,bot] of Object.entries(state.demoBots)){
-      const p=state.players[idStr];
-      if(!p||p.finishMs!=null) continue;
-      allDone=false;
-      const jitter=0.55+Math.random()*0.9;
-      p.progress=Math.min(1,(p.progress||0)+bot.cps*jitter*dt/state.totalChars);
-      p.correctChars=Math.round(p.progress*state.totalChars);
-      p.mistakes=bot.mistakes;
-      p.qIndex=Math.min(state.questions.length,
-        Math.floor(p.progress*state.questions.length));
-      if(p.progress>=1){
-        p.progress=1; p.finishMs=Math.round(now-state.room.startAt);
-      }
-    }
-    const me=state.players[state.myId];
-    if(!me||me.finishMs==null) allDone=false;
-    if(allDone){
-      state.room.status="finished";
-      clearInterval(state.demoTimer);
-      renderAll();
-    } else { renderTracks(); renderResults(); }
-  },200);
-});
-
 /* ================= Battle (たたかい) =================
-   Dashboard-only mode. CPU battle is local (like training);
+   Dashboard-only mode. CPU battle is local (no Firebase);
    2-player battle reuses the existing Firebase race rooms
    (maxPlayers=2, 10 questions) and existing player fields only,
    so Firebase rules need no change: the chosen character rides
@@ -4594,7 +4429,7 @@ function renderBattle(){
   if(winner&&!b.over){
     b.over=true; b.winner=winner;
     if(b.kind==="cpu"){
-      clearInterval(state.demoTimer); state.demoTimer=null;
+      clearInterval(state.cpuTimer); state.cpuTimer=null;
       if(state.room) state.room.status="finished";
     }
     renderRoomHead(); renderQuestion();
@@ -4855,7 +4690,7 @@ function startCpuBattle(nickname){
     msg("qEditorMsg","⚠️ "+t("emptySet"),"warn");
     return;
   }
-  state.mode="demo"; state.myId=1; state.myNickname=nickname;
+  state.mode="cpu"; state.myId=1; state.myNickname=nickname;
   state.roomCode=null; state.teacherPlaying=false;
   state.battle=newBattle("cpu",battleChar,{nickname});
   /* the computer always fights as the robot */
@@ -4877,16 +4712,16 @@ function startCpuBattle(nickname){
   startCpuTimer();
 }
 function startCpuTimer(){
-  clearInterval(state.demoTimer);
+  clearInterval(state.cpuTimer);
   const strength=$("bCpuStrength").value;
   const cps={weak:1.0,normal:1.6,strong:2.4}[strength]||1.6;
   const mistakeRate={weak:.35,normal:.2,strong:.08}[strength]||.2;
   let last=Date.now();
-  state.demoTimer=setInterval(()=>{
+  state.cpuTimer=setInterval(()=>{
     const now=Date.now(),dt=(now-last)/1000; last=now;
     const b=state.battle;
     if(!b||b.kind!=="cpu"||!state.room){
-      clearInterval(state.demoTimer); return;
+      clearInterval(state.cpuTimer); return;
     }
     if(now<state.room.startAt||b.over) return;
     if(state.room.status==="countdown"){
@@ -5575,8 +5410,6 @@ $("tSource").addEventListener("change",()=>updateCustomInfo());
 $("tLevel").addEventListener("change",()=>updateCustomInfo());
 $("bSource").addEventListener("change",()=>updateCustomInfo());
 $("bLevel").addEventListener("change",()=>updateCustomInfo());
-$("dSource").addEventListener("change",()=>updateCustomInfo());
-$("dLevel").addEventListener("change",()=>updateCustomInfo());
 $("rSource").addEventListener("change",pushLobbySettings);
 $("csvBtn").addEventListener("click", ()=>{
   const rows=[["place","nickname","time_sec","accuracy_pct","mistakes","finished"]];
@@ -5725,7 +5558,7 @@ $("joinBtn").addEventListener("click", async ()=>{
 });
 async function goHome(){
   stopTick();
-  clearInterval(state.demoTimer); state.demoTimer=null; state.demoBots=null;
+  clearInterval(state.cpuTimer); state.cpuTimer=null;
   /* leaving as teacher forgets the room, so the teacher panel
      opens the setup for a new race instead of resuming this one */
   if(state.mode==="teacher"&&!state.battle) localStorage.removeItem("romajiRaceTeacherRoom");
@@ -5744,8 +5577,7 @@ async function goHome(){
    you in the room. Works in the lobby and mid-race, student + host. */
 function askLeave(){
   const key = state.battle ? "leaveConfirmBattle"
-    : state.mode==="teacher" ? "leaveConfirmTeacher"
-    : state.mode==="demo" ? "leaveConfirmDemo" : "leaveConfirm";
+    : state.mode==="teacher" ? "leaveConfirmTeacher" : "leaveConfirm";
   const el=$("leaveConfirmText");
   el.dataset.i18n=key; el.textContent=t(key);
   $("leaveConfirm").classList.remove("hidden");
@@ -5754,7 +5586,7 @@ function askLeave(){
 function closeLeaveConfirm(refocus){
   $("leaveConfirm").classList.add("hidden");
   if(refocus && state.room && state.room.status==="racing" &&
-     (state.mode==="student"||state.mode==="demo"||state.teacherPlaying))
+     (state.mode==="student"||state.mode==="cpu"||state.teacherPlaying))
     $("typeInput").focus();
 }
 $("leaveBtn").addEventListener("click", askLeave);
@@ -5772,8 +5604,8 @@ $("leaveConfirmYes").addEventListener("click", ()=>{
 });
 $("backHomeBtn").addEventListener("click", goHome);
 /* Flag / title always go home; in a room ask first, like Leave.
-   Training counts too: demo sets state.room, so askLeave shows
-   the demo wording there. */
+   The local CPU battle counts too: it sets state.room, so
+   askLeave shows the battle wording there. */
 function headerHome(){
   if(!$("viewRace").classList.contains("hidden") && state.room) askLeave();
   else show("viewHome");
@@ -5790,7 +5622,6 @@ $("homeTitle").addEventListener("click", headerHome);
   if(roomParam) $("sCode").value=roomParam;
   else if(savedCode.length===6) $("sCode").value=savedCode;
   if(savedNickname) $("sNickname").value=savedNickname;
-  if(savedNickname) $("dNickname").value=savedNickname;
   if(savedNickname) $("bNickname").value=savedNickname.replace(/\s+/g,"").slice(0,10);
   $("bLevel").value="0";
   const savedTeacherId=localStorage.getItem("romajiRaceTeacherId");
@@ -5798,25 +5629,20 @@ $("homeTitle").addEventListener("click", headerHome);
   const savedPin=localStorage.getItem("romajiRacePin");
   if(savedPin){ $("teacherPinInput").value=savedPin; $("rememberPin").checked=true; }
   $("tPlayers").value=String(savedPlayers());
-  $("dPlayers").value=String(savedPlayers());
-  for(const id of ["tPlayers","dPlayers"])
-    $(id).addEventListener("change",e=>{
-      e.target.value=String(rememberPlayers(e.target.value));
-    });
-  $("tLevel").value="0"; $("rLevel").value="0"; $("dLevel").value="0";
+  $("tPlayers").addEventListener("change",e=>{
+    e.target.value=String(rememberPlayers(e.target.value));
+  });
+  $("tLevel").value="0"; $("rLevel").value="0";
   /* default question set on every page load: 🎲 random */
   $("tSetSelect").value="-2";
   $("tCount").value="0";
-  for(const id of ["tCount","dCount"])
-    $(id).addEventListener("change",e=>{
-      e.target.value=String(rememberCount(e.target.value));
-    });
+  $("tCount").addEventListener("change",e=>{
+    e.target.value=String(rememberCount(e.target.value));
+  });
   $("tOrder").value="random";
-  $("dOrder").value="random";
-  for(const id of ["tOrder","dOrder"])
-    $(id).addEventListener("change",e=>{
-      e.target.value=rememberOrder(e.target.value);
-    });
+  $("tOrder").addEventListener("change",e=>{
+    e.target.value=rememberOrder(e.target.value);
+  });
   applyLang();
   /* Restore a saved teacher sign-in right away, so refresh and
      returning home never look like a logout. */
