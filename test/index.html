@@ -964,7 +964,7 @@
     <div id="bTeamWrap" class="hidden">
       <label class="f" data-i18n="chooseTeam">チームを えらんでね</label>
       <div class="oppbtns">
-        <button class="oppbtn active" type="button" data-teamchoice="auto"><span data-i18n="teamAuto">⚖️ じどう（バランス）</span></button>
+        <button class="oppbtn active" type="button" id="bTeamAutoBtn" data-teamchoice="auto"><span data-i18n="teamAuto">⚖️ じどう（バランス）</span></button>
         <button class="oppbtn" type="button" data-teamchoice="blue"><span id="bTeamBlueLabel">🔵 あおチーム</span></button>
         <button class="oppbtn" type="button" data-teamchoice="red"><span id="bTeamRedLabel">🔴 あかチーム</span></button>
       </div>
@@ -1524,7 +1524,7 @@ const I18N = {
     teamReady:"✅ りょうチーム そろったよ！ スタートを おしてね",
     teamWin:"🏆 きみの チームの かち！",
     teamLose:"まけ… つぎは チームで がんばろう！",
-    teamNote:"10もん。🔵あおチーム vs 🔴あかチーム。チームは はいるときに えらべるよ（じどうも OK）。もんだいを とくと ⭐が とんで こうげき！ ミスなしが つづくと 🔥コンボで ダメージ アップ＋チームに 🛡️シールド。みんなで せめると チームチャージ！ HPが 0に なったら まけだよ。",
+    teamNote:"10もん。🔵あおチーム vs 🔴あかチーム。チームは つくるときも はいるときも えらべるよ（はいる ときは じどうも OK）。もんだいを とくと ⭐が とんで こうげき！ ミスなしが つづくと 🔥コンボで ダメージ アップ＋チームに 🛡️シールド。みんなで せめると チームチャージ！ HPが 0に なったら まけだよ。",
     teamCombo:"コンボ", teamShield:"シールド", teamCharge:"チームチャージ！", teamKo:"K.O. 🏆",
     enterNickname:"ニックネームを いれてください。", botName:"コンピュータ",
     teacherSetup:"先生：レースを つくる", level:"レベル",
@@ -1628,7 +1628,7 @@ const I18N = {
     teamReady:"✅ Obie drużyny gotowe! Naciśnij Start",
     teamWin:"🏆 Twoja drużyna wygrywa!",
     teamLose:"Przegrana… Następnym razem drużyna da radę!",
-    teamNote:"10 pytań. 🔵 Niebiescy kontra 🔴 Czerwoni — drużynę wybierasz przy dołączaniu (albo automatycznie). Rozwiązane pytanie = ⭐ leci i atakuje przeciwną drużynę! Odpowiedzi bez błędu z rzędu = 🔥 kombos (mocniejszy atak) i 🛡️ tarcza dla drużyny. Wspólny atak kilku osób = szarża drużyny! HP 0 = przegrana.",
+    teamNote:"10 pytań. 🔵 Niebiescy kontra 🔴 Czerwoni — drużynę wybierasz przy tworzeniu i dołączaniu (przy dołączaniu także automatycznie). Rozwiązane pytanie = ⭐ leci i atakuje przeciwną drużynę! Odpowiedzi bez błędu z rzędu = 🔥 kombos (mocniejszy atak) i 🛡️ tarcza dla drużyny. Wspólny atak kilku osób = szarża drużyny! HP 0 = przegrana.",
     teamCombo:"Kombos", teamShield:"Tarcza", teamCharge:"Szarża drużyny!", teamKo:"K.O. 🏆",
     enterNickname:"Wpisz nickname.", botName:"Komputer",
     teacherSetup:"Nauczyciel: utwórz wyścig", level:"Poziom",
@@ -1733,7 +1733,7 @@ const I18N = {
     teamReady:"✅ Both teams ready! Press Start",
     teamWin:"🏆 Your team wins!",
     teamLose:"Your team loses… Try again together!",
-    teamNote:"10 questions. 🔵 Blue vs 🔴 Red — choose your team when you join (or let it balance automatically). Finish a question and a ⭐ flies at the other team! No-mistake answers in a row build a 🔥 combo (stronger attacks) and a 🛡️ shield for your team. Attack together for a team charge! HP 0 = your team loses.",
+    teamNote:"10 questions. 🔵 Blue vs 🔴 Red — choose your team when you create or join (joining can also balance automatically). Finish a question and a ⭐ flies at the other team! No-mistake answers in a row build a 🔥 combo (stronger attacks) and a 🛡️ shield for your team. Attack together for a team charge! HP 0 = your team loses.",
     teamCombo:"Combo", teamShield:"Shield", teamCharge:"Team charge!", teamKo:"K.O. 🏆",
     enterNickname:"Enter a nickname.", botName:"Computer",
     teacherSetup:"Teacher: create a race", level:"Level",
@@ -3857,28 +3857,42 @@ function battleFullNick(nickname){
    character code inside the 12-character player record (e.g. a
    12-character teacher ID), so the room would not know which
    character that fighter chose and joiners could not be warned
-   about it. The character index therefore also rides in the
-   fractional part of joinedAt (an existing numeric field, so
-   no Firebase rule change): integer part = join time in ms,
-   thousandths = character index + 1 (0 = no character). */
+   about it. The character index therefore also rides in
+   joinedAt (an existing numeric field, so no Firebase rule
+   change), written TWICE: in the last three integer digits
+   (the ms within the second = index + 1) and in the
+   thousandths fraction (the same index + 1). The fraction
+   alone proved unreliable — a 12-character host who chose
+   Ninja showed as the fallback fox on the guest's screen,
+   because the thousandths of a 13-digit timestamp did not
+   survive the sync — while the integer digits always do, and
+   an older version still decodes the fraction. The value
+   stays a real join time (the previous second plus at most
+   117 ms), so join-order sorting and any time validation
+   still work. Decoding prefers the integer digits and falls
+   back to the fraction for rooms an older version created. */
 const ALL_CHAR_CODES=BATTLE_CODES.concat(JAPANESE_CODES,
   SLAVIC_CODES,POLISH_CODES,EMOJI_CODES);
 function joinedAtWithChar(joinedAt,code){
   const idx=ALL_CHAR_CODES.indexOf(parseCharCode(code).base);
-  const base=joinedAt&&Number.isFinite(Number(joinedAt))
-    ?Math.floor(Number(joinedAt))
-    :Math.floor(serverNow())-1000;
-  return idx<0?base:base+(idx+1)/1000;
+  const t=joinedAt&&Number.isFinite(Number(joinedAt))
+    ?Number(joinedAt):serverNow()-1000;
+  if(idx<0) return Math.floor(t);
+  const sec=Math.floor(t/1000)*1000;
+  return sec+(idx+1)+(idx+1)/1000;
 }
 function charFromJoinedAt(joinedAt){
   const n=Number(joinedAt);
-  if(!Number.isFinite(n)) return null;
+  if(!Number.isFinite(n)||n<=0) return null;
+  const ms=Math.floor(n)%1000;
+  if(ms>=1&&ms<=ALL_CHAR_CODES.length)
+    return ALL_CHAR_CODES[ms-1];
   const idx=Math.round((n-Math.floor(n))*1000)-1;
   return idx>=0&&idx<ALL_CHAR_CODES.length
     ?ALL_CHAR_CODES[idx]:null;
 }
 /* the character a room player chose: nickname code first,
-   joinedAt fraction for long nicknames without a code */
+   joinedAt encoding for long nicknames without a code */
 function playerChar(pl){
   if(!pl) return null;
   return splitNickChar(pl.nickname).char||
@@ -4720,19 +4734,29 @@ function renderBattleSetup(){
     !joining||battleJoinViaQr);
   $("bQuestionWrap").classList.toggle("hidden",joining);
   const joinCode=$("bCode").value.replace(/[^0-9]/g,"");
-  const showTeamChoice=joining&&!!joinRoomInfo&&
-    joinRoomInfo.code===joinCode&&joinRoomInfo.team;
+  /* the team choice shows for a team-battle joiner and for
+     the host creating a team battle, who picks their own
+     team (blue/red) before the room exists; "auto" balancing
+     only makes sense when joining, so the host never sees it
+     and an earlier "auto" choice becomes blue */
+  const hostTeam=battleOpp==="teamHost";
+  if(hostTeam&&battleTeamChoice==="auto") battleTeamChoice="blue";
+  const showTeamChoice=hostTeam||(joining&&!!joinRoomInfo&&
+    joinRoomInfo.code===joinCode&&joinRoomInfo.team);
   $("bTeamWrap").classList.toggle("hidden",!showTeamChoice);
+  $("bTeamAutoBtn").classList.toggle("hidden",hostTeam);
   if(showTeamChoice){
     document.querySelectorAll("[data-teamchoice]").forEach(btn=>{
       const on=btn.dataset.teamchoice===battleTeamChoice;
       btn.classList.toggle("active",on);
       btn.setAttribute("aria-pressed",on?"true":"false");
     });
-    $("bTeamBlueLabel").textContent=t("teamBlue")+" ("+
-      t("teamCount").replace("{n}",joinRoomInfo.counts.blue)+")";
-    $("bTeamRedLabel").textContent=t("teamRed")+" ("+
-      t("teamCount").replace("{n}",joinRoomInfo.counts.red)+")";
+    $("bTeamBlueLabel").textContent=hostTeam?t("teamBlue")
+      :t("teamBlue")+" ("+
+        t("teamCount").replace("{n}",joinRoomInfo.counts.blue)+")";
+    $("bTeamRedLabel").textContent=hostTeam?t("teamRed")
+      :t("teamRed")+" ("+
+        t("teamCount").replace("{n}",joinRoomInfo.counts.red)+")";
   }
   const noteEl=$("battleNoteText");
   if(noteEl) noteEl.textContent=
@@ -4884,7 +4908,11 @@ async function startHostBattle(nickname,team){
       if(!snap.exists()) break;
       code=newRoomCode();
     }
-    state.mode="teacher"; state.teacherPlaying=true; state.myId=1;
+    /* the team rides in the slot parity (odd = blue, even =
+       red), so a team host who chose red takes slot 2 and
+       blue (and every 1v1 host) takes slot 1 */
+    const slot=team&&battleTeamChoice==="red"?2:1;
+    state.mode="teacher"; state.teacherPlaying=true; state.myId=slot;
     state.myNickname=battleFullNick(nickname); state.roomCode=code;
     state.players={};
     state.battle=newBattle(team?"teamHost":"host",battleChar,{nickname});
@@ -4895,7 +4923,7 @@ async function startHostBattle(nickname,team){
       hostUid:fb.uid,createdAt:Math.round(serverNow())};
     await set(ref(fb.db,`rooms/${code}`),state.room);
     const result=await runTransaction(
-      ref(fb.db,`rooms/${code}/players/1`),cur=>{
+      ref(fb.db,`rooms/${code}/players/${slot}`),cur=>{
         if(cur&&cur.uid&&cur.uid!==fb.uid) return;
         return {uid:fb.uid,nickname:state.myNickname,online:true,
           progress:0,qIndex:0,correctChars:0,mistakes:0,
@@ -4903,7 +4931,7 @@ async function startHostBattle(nickname,team){
           updatedAt:Math.round(serverNow())};
       });
     if(!result.committed) throw new Error("battle-slot");
-    onDisconnect(ref(fb.db,`rooms/${code}/players/1`))
+    onDisconnect(ref(fb.db,`rooms/${code}/players/${slot}`))
       .update({online:false});
     lastRaceKey="";
     msg("battleSetupMsg","","ok");
