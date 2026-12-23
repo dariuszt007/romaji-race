@@ -966,6 +966,7 @@
         <button class="oppbtn active" type="button" id="bTeamAutoBtn" data-teamchoice="auto"><span data-i18n="teamAuto">⚖️ じどう（バランス）</span></button>
         <button class="oppbtn" type="button" data-teamchoice="blue"><span id="bTeamBlueLabel">🔵 あおチーム</span></button>
         <button class="oppbtn" type="button" data-teamchoice="red"><span id="bTeamRedLabel">🔴 あかチーム</span></button>
+        <button class="oppbtn hidden" type="button" id="bTeamNoneBtn" data-teamchoice="none"><span data-i18n="teamNone">👀 はいらない（すすめるだけ）</span></button>
       </div>
     </div>
     <div id="bQuestionWrap">
@@ -1519,11 +1520,13 @@ const I18N = {
     createTeamRoom:"👥 チームバトルを つくる",
     teamBlue:"🔵 あおチーム", teamRed:"🔴 あかチーム",
     yourTeam:"きみの チーム", teamCount:"{n}人", chooseTeam:"チームを えらんでね", teamAuto:"⚖️ じどう（バランス）", teamFull:"その チームは まんいんだよ。べつの チームを えらんでね。",
+    teamNone:"👀 はいらない（すすめるだけ）", spectating:"👀 すすめるだけ", teamWinName:"🏆 {team}の かち！",
+    removedFromBattle:"先生が あなたを たたかいから けしました。QRコードから もういちど はいってね。",
     waitingTeam:"🔵🔴 チームの メンバーを まっています… コードを みんなに おしえてね",
     teamReady:"✅ りょうチーム そろったよ！ スタートを おしてね",
     teamWin:"🏆 きみの チームの かち！",
     teamLose:"まけ… つぎは チームで がんばろう！",
-    teamNote:"10もん。🔵あおチーム vs 🔴あかチーム。チームは つくるときも はいるときも えらべるよ（はいる ときは じどうも OK）。もんだいを とくと ⭐が とんで こうげき！ ミスなしが つづくと 🔥コンボで ダメージ アップ＋チームに 🛡️シールド。みんなで せめると チームチャージ！ HPが 0に なったら まけだよ。",
+    teamNote:"10もん。🔵あおチーム vs 🔴あかチーム。チームは つくるときも はいるときも えらべるよ（はいる ときは じどうも OK）。つくる人は はいらずに すすめるだけも OK。もんだいを とくと ⭐が とんで こうげき！ ミスなしが つづくと 🔥コンボで ダメージ アップ＋チームに 🛡️シールド。みんなで せめると チームチャージ！ HPが 0に なったら まけだよ。",
     teamCombo:"コンボ", teamShield:"シールド", teamCharge:"チームチャージ！", teamKo:"K.O. 🏆",
     enterNickname:"ニックネームを いれてください。", botName:"コンピュータ",
     teacherSetup:"先生：レースを つくる", level:"レベル",
@@ -1623,11 +1626,13 @@ const I18N = {
     createTeamRoom:"👥 Utwórz walkę drużynową",
     teamBlue:"🔵 Drużyna niebieska", teamRed:"🔴 Drużyna czerwona",
     yourTeam:"Twoja drużyna", teamCount:"{n} os.", chooseTeam:"Wybierz drużynę", teamAuto:"⚖️ Automatycznie (równowaga)", teamFull:"Ta drużyna jest już pełna. Wybierz drugą drużynę.",
+    teamNone:"👀 Nie dołączam (tylko prowadzę)", spectating:"👀 Tylko prowadzę", teamWinName:"🏆 {team} wygrywa!",
+    removedFromBattle:"Nauczyciel usunął Cię z walki. Dołącz jeszcze raz, skanując kod QR.",
     waitingTeam:"🔵🔴 Czekamy na graczy… Podaj kod całej klasie",
     teamReady:"✅ Obie drużyny gotowe! Naciśnij Start",
     teamWin:"🏆 Twoja drużyna wygrywa!",
     teamLose:"Przegrana… Następnym razem drużyna da radę!",
-    teamNote:"10 pytań. 🔵 Niebiescy kontra 🔴 Czerwoni — drużynę wybierasz przy tworzeniu i dołączaniu (przy dołączaniu także automatycznie). Rozwiązane pytanie = ⭐ leci i atakuje przeciwną drużynę! Odpowiedzi bez błędu z rzędu = 🔥 kombos (mocniejszy atak) i 🛡️ tarcza dla drużyny. Wspólny atak kilku osób = szarża drużyny! HP 0 = przegrana.",
+    teamNote:"10 pytań. 🔵 Niebiescy kontra 🔴 Czerwoni — drużynę wybierasz przy tworzeniu i dołączaniu (przy dołączaniu także automatycznie). Twórca może też nie dołączyć i tylko prowadzić. Rozwiązane pytanie = ⭐ leci i atakuje przeciwną drużynę! Odpowiedzi bez błędu z rzędu = 🔥 kombos (mocniejszy atak) i 🛡️ tarcza dla drużyny. Wspólny atak kilku osób = szarża drużyny! HP 0 = przegrana.",
     teamCombo:"Kombos", teamShield:"Tarcza", teamCharge:"Szarża drużyny!", teamKo:"K.O. 🏆",
     enterNickname:"Wpisz nickname.", botName:"Komputer",
     teacherSetup:"Nauczyciel: utwórz wyścig", level:"Poziom",
@@ -1728,11 +1733,13 @@ const I18N = {
     createTeamRoom:"👥 Create team battle",
     teamBlue:"🔵 Blue team", teamRed:"🔴 Red team",
     yourTeam:"Your team", teamCount:"{n} players", chooseTeam:"Choose your team", teamAuto:"⚖️ Automatic (balanced)", teamFull:"That team is full. Choose the other team.",
+    teamNone:"👀 Don't join (host only)", spectating:"👀 Hosting only", teamWinName:"🏆 {team} wins!",
+    removedFromBattle:"The teacher removed you from the battle. Join again by scanning the QR code.",
     waitingTeam:"🔵🔴 Waiting for players… Share the code with the class",
     teamReady:"✅ Both teams ready! Press Start",
     teamWin:"🏆 Your team wins!",
     teamLose:"Your team loses… Try again together!",
-    teamNote:"10 questions. 🔵 Blue vs 🔴 Red — choose your team when you create or join (joining can also balance automatically). Finish a question and a ⭐ flies at the other team! No-mistake answers in a row build a 🔥 combo (stronger attacks) and a 🛡️ shield for your team. Attack together for a team charge! HP 0 = your team loses.",
+    teamNote:"10 questions. 🔵 Blue vs 🔴 Red — choose your team when you create or join (joining can also balance automatically). The host may also not join and only run the battle. Finish a question and a ⭐ flies at the other team! No-mistake answers in a row build a 🔥 combo (stronger attacks) and a 🛡️ shield for your team. Attack together for a team charge! HP 0 = your team loses.",
     teamCombo:"Combo", teamShield:"Shield", teamCharge:"Team charge!", teamKo:"K.O. 🏆",
     enterNickname:"Enter a nickname.", botName:"Computer",
     teacherSetup:"Teacher: create a race", level:"Level",
@@ -2141,9 +2148,12 @@ function renderAll(){
   renderRoomHead();
   if(state.battle){
     $("tracks").classList.add("hidden");
-    $("participantsCard").classList.add("hidden");
     $("resultsCard").classList.add("hidden");
     renderBattle(); renderQuestion();
+    /* the battle host (1v1 and team) gets the same lobby
+       participant list with remove buttons as the race host;
+       renderParticipants itself limits it to teacher + lobby */
+    renderParticipants();
     return;
   }
   $("battleArena").classList.add("hidden");
@@ -2160,6 +2170,12 @@ const joinUrl = () =>
    and the room type is detected from the room itself. */
 const isBattleHost = () => !!state.battle&&
   (state.battle.kind==="host"||state.battle.kind==="teamHost");
+/* team host who chose not to join: no player slot, they only
+   run the battle (QR, start, removing participants, rematch)
+   and watch both teams; myTeam() then reads as blue, which
+   the winner/result code below accounts for */
+const battleSpectating = () => !!state.battle&&
+  state.battle.kind==="teamHost"&&state.myId==null;
 const battleJoinUrl = () =>
   `${location.origin}${location.pathname}?battle=${state.roomCode}`;
 const qrUrl = () => isBattleHost() ? battleJoinUrl() : joinUrl();
@@ -2205,8 +2221,9 @@ function renderRoomHead(){
       `<span class="chip">⚔️ <b>${t("battle")}</b></span>`+
       `<span class="chip">${t("countLabel")}: <b>${r.count||10}</b></span>`+
       `<span class="chip"><b>${statusText}</b></span>`+
-      (state.myId?`<span class="chip">${charImgHtml(state.battle.myChar,"charmini")} <b>${esc(battleMyName())}</b></span>`:"")+
-      (isTeamBattle()?`<span class="chip"><b>${t(myTeam()==="blue"?"teamBlue":"teamRed")}</b></span>`:"");
+      (state.myId?`<span class="chip">${charImgHtml(state.battle.myChar,"charmini")} <b>${esc(battleMyName())}</b></span>`
+        :battleSpectating()?`<span class="chip"><b>${esc(battleMyName())}</b> · ${t("spectating")}</span>`:"")+
+      (isTeamBattle()&&state.myId?`<span class="chip"><b>${t(myTeam()==="blue"?"teamBlue":"teamRed")}</b></span>`:"");
   } else if(live||doneRace){
     const fin = Object.values(state.players).filter(p=>p.finishMs!=null).length;
     $("roomStats").innerHTML =
@@ -2319,12 +2336,17 @@ function renderParticipants(){
   const entries=Object.entries(state.players)
     .map(([id,p])=>({id:Number(id),...p}))
     .sort((a,b)=>a.id-b.id);
+  /* in a battle the host has no remove button on their own
+     row (removing themselves would break the 1v1 / turn a
+     playing team host into a spectator by accident); in a
+     race the teacher removing themselves just un-joins */
   $("participantsList").innerHTML=entries.map(p=>
     `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #e3e9f2">
-       <span>${carFor(p.id)}</span>
+       <span>${isTeamBattle()?(teamOfId(p.id)==="blue"?"🔵":"🔴")
+         :state.battle?"⚔️":carFor(p.id)}</span>
        <b style="flex:1">${battleNickHtml(p.nickname,p.id,p.joinedAt)||esc(p.nickname||("ID "+p.id))}${p.id===state.myId?" ★":""}</b>
-       <button class="ghostbtn" type="button" data-remove-id="${p.id}"
-         style="background:#d93636;color:#fff;border-color:#d93636">${t("removeBtn")}</button>
+       ${state.battle&&p.id===state.myId?"":`<button class="ghostbtn" type="button" data-remove-id="${p.id}"
+         style="background:#d93636;color:#fff;border-color:#d93636">${t("removeBtn")}</button>`}
      </div>`).join("");
   $("participantsList").querySelectorAll("[data-remove-id]").forEach(btn=>{
     btn.addEventListener("click", async ()=>{
@@ -3666,7 +3688,7 @@ let battleOpp="cpu";
    opponent choices: the joiner only picks a nickname, a
    character and — in a team battle — their team */
 let battleJoinViaQr=false;
-let battleTeamChoice="auto"; /* "auto" | "blue" | "red" */
+let battleTeamChoice="auto"; /* "auto" | "blue" | "red" | "none" (team host only: don't join, just run it) */
 let joinRoomInfo=null; /* {code, team, counts} for the join code */
 function refreshBattleChar(){
   battleChar=battleCharByGroup[battleGroup];
@@ -4369,7 +4391,7 @@ function renderTeamBattle(){
     const cap=team==="blue"?"Blue":"Red";
     const label=t(team==="blue"?"teamBlue":"teamRed")+" "+
       t("teamCount").replace("{n}",counts[team])+
-      (team===mine?" ★ "+t("yourTeam"):"");
+      (team===mine&&!battleSpectating()?" ★ "+t("yourTeam"):"");
     const nameEl=$("teamName"+cap);
     if(nameEl.textContent!==label) nameEl.textContent=label;
     const pct=hp.max[team]>0
@@ -4454,7 +4476,12 @@ function renderTeamBattle(){
   } else koEl.classList.remove("show");
   $("teamResult").classList.toggle("hidden",!b.over);
   if(b.over){
-    $("teamResultText").textContent=b.winner==="me"?t("teamWin")
+    /* a spectating host has no team: name the winning team
+       (myTeam() reads as blue there, so "me" = blue won) */
+    $("teamResultText").textContent=battleSpectating()&&b.winner!=="draw"
+      ?t("teamWinName").replace("{team}",
+         t(b.winner==="me"?"teamBlue":"teamRed"))
+      :b.winner==="me"?t("teamWin")
       :b.winner==="opp"?t("teamLose"):t("battleDraw");
     /* rematch: the host restarts the room for the same students;
        everyone else waits for the host */
@@ -4735,15 +4762,19 @@ function renderBattleSetup(){
   const joinCode=$("bCode").value.replace(/[^0-9]/g,"");
   /* the team choice shows for a team-battle joiner and for
      the host creating a team battle, who picks their own
-     team (blue/red) before the room exists; "auto" balancing
-     only makes sense when joining, so the host never sees it
-     and an earlier "auto" choice becomes blue */
+     team (blue/red) before the room exists — or "none": the
+     host does not join and only runs the battle. "auto"
+     balancing only makes sense when joining, so the host
+     never sees it and an earlier "auto" choice becomes blue;
+     a joiner never sees "none" either */
   const hostTeam=battleOpp==="teamHost";
   if(hostTeam&&battleTeamChoice==="auto") battleTeamChoice="blue";
+  if(joining&&battleTeamChoice==="none") battleTeamChoice="auto";
   const showTeamChoice=hostTeam||(joining&&!!joinRoomInfo&&
     joinRoomInfo.code===joinCode&&joinRoomInfo.team);
   $("bTeamWrap").classList.toggle("hidden",!showTeamChoice);
   $("bTeamAutoBtn").classList.toggle("hidden",hostTeam);
+  $("bTeamNoneBtn").classList.toggle("hidden",!hostTeam);
   if(showTeamChoice){
     document.querySelectorAll("[data-teamchoice]").forEach(btn=>{
       const on=btn.dataset.teamchoice===battleTeamChoice;
@@ -4909,29 +4940,36 @@ async function startHostBattle(nickname,team){
     }
     /* the team rides in the slot parity (odd = blue, even =
        red), so a team host who chose red takes slot 2 and
-       blue (and every 1v1 host) takes slot 1 */
-    const slot=team&&battleTeamChoice==="red"?2:1;
-    state.mode="teacher"; state.teacherPlaying=true; state.myId=slot;
+       blue (and every 1v1 host) takes slot 1. A team host
+       who chose "none" takes no slot at all: no player
+       record, they only run the battle and watch */
+    const spectate=team&&battleTeamChoice==="none";
+    const slot=spectate?null:team&&battleTeamChoice==="red"?2:1;
+    state.mode="teacher"; state.teacherPlaying=!spectate;
+    state.myId=slot;
     state.myNickname=battleFullNick(nickname); state.roomCode=code;
     state.players={};
-    state.battle=newBattle(team?"teamHost":"host",battleChar,{nickname});
+    state.battle=newBattle(team?"teamHost":"host",battleChar,
+      {nickname,spectate});
     state.room={status:"lobby",level:qs.level,count:qs.count,
       source:qs.source==="builtin"?"builtin":"custom",order:"random",
       maxPlayers:team?40:2,questionsJson:qs.questionsJson,
       seed:Math.floor(Math.random()*1e9),startAt:0,
       hostUid:fb.uid,createdAt:Math.round(serverNow())};
     await set(ref(fb.db,`rooms/${code}`),state.room);
-    const result=await runTransaction(
-      ref(fb.db,`rooms/${code}/players/${slot}`),cur=>{
-        if(cur&&cur.uid&&cur.uid!==fb.uid) return;
-        return {uid:fb.uid,nickname:state.myNickname,online:true,
-          progress:0,qIndex:0,correctChars:0,mistakes:0,
-          joinedAt:joinedAtWithChar(null,battleChar),
-          updatedAt:Math.round(serverNow())};
-      });
-    if(!result.committed) throw new Error("battle-slot");
-    onDisconnect(ref(fb.db,`rooms/${code}/players/${slot}`))
-      .update({online:false});
+    if(!spectate){
+      const result=await runTransaction(
+        ref(fb.db,`rooms/${code}/players/${slot}`),cur=>{
+          if(cur&&cur.uid&&cur.uid!==fb.uid) return;
+          return {uid:fb.uid,nickname:state.myNickname,online:true,
+            progress:0,qIndex:0,correctChars:0,mistakes:0,
+            joinedAt:joinedAtWithChar(null,battleChar),
+            updatedAt:Math.round(serverNow())};
+        });
+      if(!result.committed) throw new Error("battle-slot");
+      onDisconnect(ref(fb.db,`rooms/${code}/players/${slot}`))
+        .update({online:false});
+    }
     lastRaceKey="";
     msg("battleSetupMsg","","ok");
     listenRoom(); enterRaceView();
@@ -5086,7 +5124,8 @@ async function battleRematch(){
       startAt:Math.round(serverNow()+4000)});
     try{
       await update(ref(fb.db,`rooms/${state.roomCode}`),payload);
-      setTimeout(()=>$("typeInput").focus(),50);
+      if(!battleSpectating())
+        setTimeout(()=>$("typeInput").focus(),50);
     }catch(e){ fbError(e,"raceMsg"); }
   }
 }
@@ -5340,14 +5379,29 @@ function listenRoom(){
         (state.myNickname &&
          normNick(state.players[state.myId].nickname)!==
            normNick(state.myNickname)))){
+      /* removed by the host/teacher from the lobby list */
+      const wasBattle=!!state.battle;
       if(fb.unsub){ fb.unsub(); fb.unsub=null; }
       stopTick(); state.mode=null; state.myId=null; state.battle=null;
-      show("viewStudentJoin");
-      msg("studentJoinMsg","⚠️ "+t("removedByTeacher"),"warn");
+      if(wasBattle){
+        /* back to the battle join screen (code already known
+           from the QR), so they can join again right away */
+        battleOpp="join"; battleJoinViaQr=true;
+        show("viewBattleSetup"); renderBattleSetup();
+        scheduleTakenFetch();
+        msg("battleSetupMsg","⚠️ "+t("removedFromBattle"),"warn");
+      } else {
+        show("viewStudentJoin");
+        msg("studentJoinMsg","⚠️ "+t("removedByTeacher"),"warn");
+      }
       return;
     }
-    /* student / playing teacher: (re)build local race when a new race starts */
-    if(state.mode==="student" || state.teacherPlaying){
+    /* student / playing teacher / spectating team host:
+       (re)build local race when a new race starts (the
+       spectating host needs the question count and the
+       frozen team sizes for the HP pools) */
+    if(state.mode==="student" || state.teacherPlaying ||
+       battleSpectating()){
       const key=`${room.seed}|${room.startAt||0}|${room.level}|${room.count}|${room.source||""}|${room.order||""}|${room.questionsJson||""}`;
       if(key!==lastRaceKey){
         lastRaceKey=key;
@@ -5368,7 +5422,9 @@ function listenRoom(){
 }
 function enterRaceView(){
   show("viewRace"); renderAll(); startTick();
-  setTimeout(()=>$("typeInput").focus(),50);
+  /* a spectating team host does not type: no keyboard */
+  if(!battleSpectating())
+    setTimeout(()=>$("typeInput").focus(),50);
 }
 
 /* ---- teacher ---- */
