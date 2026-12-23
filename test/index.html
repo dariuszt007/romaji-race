@@ -2057,7 +2057,7 @@ function show(view){
 document.querySelectorAll("[data-back]").forEach(b =>
   b.addEventListener("click", () => show("viewHome")));
 $("modeStudent").addEventListener("click", () => show("viewStudentJoin"));
-$("modeBattle").addEventListener("click", () => { show("viewBattleSetup"); renderBattleSetup(); scheduleTakenFetch(); });
+$("modeBattle").addEventListener("click", () => { prefillBattleNickname(); show("viewBattleSetup"); renderBattleSetup(); scheduleTakenFetch(); });
 
 const msgTimers={};
 function msg(elId, text, kind, autoHideMs){
@@ -3804,6 +3804,19 @@ function splitNickChar(nick){
   return {name:n,char:null,base:null};
 }
 function battleMyName(){ return splitNickChar(state.myNickname||"").name; }
+/* The nickname stored in the room: name + character code, within
+   the 12-character player-record limit. A long name that leaves
+   no room for the code (e.g. a 12-character teacher ID used as
+   the battle nickname) is stored as-is without the code, so the
+   full name shows instead of a truncated one; the opponent then
+   sees the fallback character for that fighter. Shorter names
+   keep the old behavior: trimmed just enough for the code. */
+function battleFullNick(nickname){
+  if(nickname.length+battleChar.length<=12)
+    return nickname+battleChar;
+  if(nickname.length>10) return nickname.slice(0,12);
+  return nickname.slice(0,12-battleChar.length)+battleChar;
+}
 function battleOppId(){ return state.myId===1?2:1; }
 /* Fast + no mistakes = strong hit; mistakes weaken it. */
 function battleDamage(mistakesThisQ,elapsedMs,romajiLen){
@@ -4754,7 +4767,7 @@ async function startHostBattle(nickname,team){
       code=newRoomCode();
     }
     state.mode="teacher"; state.teacherPlaying=true; state.myId=1;
-    state.myNickname=nickname+battleChar; state.roomCode=code;
+    state.myNickname=battleFullNick(nickname); state.roomCode=code;
     state.players={};
     state.battle=newBattle(team?"teamHost":"host",battleChar,{nickname});
     state.room={status:"lobby",level:qs.level,count:qs.count,
@@ -4809,7 +4822,7 @@ async function startGuestBattle(nickname,team){
         ()=>startGuestBattle(nickname,team));
       return;
     }
-    const fullNick=nickname+battleChar;
+    const fullNick=battleFullNick(nickname);
     let claimedSlot=null,nicknameTaken=false;
     for(let attempt=0;attempt<roomMax&&claimedSlot==null;attempt++){
       const playersSnap=await get(ref(fb.db,`rooms/${code}/players`));
@@ -4884,14 +4897,18 @@ async function startGuestBattle(nickname,team){
   }catch(e){ fbError(e,"battleSetupMsg"); }
 }
 $("battleStartBtn").addEventListener("click",()=>{
-  /* nickname + character code must stay within 12 characters
-     (the player-record limit) */
+  /* the stored nickname must stay within 12 characters (the
+     player-record limit); battleFullNick adds the character
+     code only when it still fits, so a 12-character teacher ID
+     is used in full instead of being truncated */
   const nickname=$("bNickname").value.replace(/\s+/g,"")
-    .slice(0,12-battleChar.length);
+    .slice(0,12);
   if(!nickname||/[<>&"']/.test(nickname)){
     msg("battleSetupMsg","⚠️ "+t("enterNickname"),"warn"); return;
   }
-  localStorage.setItem("romajiRaceNickname",nickname);
+  /* a logged-in teacher's ID is not the saved student nickname */
+  if(nickname!==teacherLoginId())
+    localStorage.setItem("romajiRaceNickname",nickname);
   msg("battleSetupMsg","","ok");
   if(battleOpp==="cpu") startCpuBattle(nickname);
   else if(battleOpp==="host") startHostBattle(nickname,false);
@@ -4992,10 +5009,30 @@ function fbError(e, elId){
     msg(elId,"⚠️ "+t("authError"),"err");
   else msg(elId,"⚠️ "+t("error")+(code?` (${code})`:""),"err");
 }
+/* Logged-in teacher's ID, or "" when nobody (or only an
+   anonymous student session) is signed in. */
+function teacherLoginId(){
+  if(!fb.user||fb.user.isAnonymous) return "";
+  return (fb.user.email||"").replace("@romaji-race.local","")||
+    localStorage.getItem("romajiRaceTeacherId")||"";
+}
+/* Battle nickname: a logged-in teacher starts from their own
+   teacher ID (editable — a manual edit is kept for the rest of
+   the session), not from the nickname saved on this device.
+   The field allows 12 characters for a teacher so a
+   12-character ID fits in full; students keep the usual 10,
+   leaving room for the character code in the stored nickname. */
+let bNicknameEdited=false;
+function prefillBattleNickname(){
+  const id=teacherLoginId();
+  $("bNickname").maxLength=id?12:10;
+  if(id&&!bNicknameEdited) $("bNickname").value=id.slice(0,12);
+}
 function renderTeacherLogin(){
   const status=$("teacherLoginStatus");
   if(!status) return;
   const teacher=fb.user&&!fb.user.isAnonymous;
+  prefillBattleNickname();
   if(teacher){
     const id=(fb.user.email||"").replace("@romaji-race.local","")||fb.user.displayName||"";
     status.innerHTML=esc(t("loggedInAs")).replace("{email}","<b>"+esc(id)+"</b>");
@@ -5042,6 +5079,7 @@ async function teacherAuth(create){
       }
     }
     fb.user=cred.user; fb.uid=cred.user.uid;
+    bNicknameEdited=false; /* battle nickname becomes the teacher ID */
     localStorage.setItem("romajiRaceTeacherId",teacherId);
     if($("rememberPin").checked) localStorage.setItem("romajiRacePin",pin);
     else localStorage.removeItem("romajiRacePin");
@@ -5064,6 +5102,7 @@ $("teacherCreateBtn").addEventListener("click",()=>teacherAuth(true));
 for(const id of ["sNickname","teacherNickInput","bNickname"])
   $(id).addEventListener("input",e=>{
     e.target.value=e.target.value.replace(/\s+/g,"");
+    if(id==="bNickname") bNicknameEdited=true;
   });
 $("teacherPinInput").addEventListener("input",e=>{
   e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6);
@@ -5117,6 +5156,10 @@ $("teacherLogoutBtn").addEventListener("click",async ()=>{
     fb.user=cred.user; fb.uid=cred.user.uid;
     clearLocalSets();
     loadPublicSets();
+    /* battle nickname back to the one saved on this device */
+    bNicknameEdited=false;
+    $("bNickname").value=(localStorage.getItem("romajiRaceNickname")||"")
+      .replace(/\s+/g,"").slice(0,10);
     renderTeacherLogin();
   }catch(e){ fbError(e,"teacherLoginMsg"); }
 });
