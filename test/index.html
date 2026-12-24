@@ -1404,6 +1404,7 @@
         <option value="normal" selected data-i18n="cpuNormal">ふつう</option>
         <option value="strong" data-i18n="cpuStrong">つよい</option>
       </select>
+      <div class="small" style="margin-top:6px" data-i18n="cpuAdapt"></div>
     </div>
     <div id="bGuestWrap" class="hidden">
       <label class="f" data-i18n="codeShort">コード</label>
@@ -1992,7 +1993,9 @@ const I18N = {
     charTakenChooseAnother:"べつの キャラに する",
     opponent:"あいて", oppCpu:"コンピューターと たたかう", oppHost:"1たい1の へやを つくる",
     oppJoin:"たたかいに はいる（コード）", cpuStrength:"コンピュータの つよさ",
-    cpuWeak:"よわい", cpuNormal:"ふつう", cpuStrong:"つよい",
+    cpuWeak:"よわい（XP 50%）", cpuNormal:"ふつう（XP 100%）", cpuStrong:"つよい（XP 150%）",
+    cpuAdapt:"🤖 コンピュータは あなたの はやさに あわせて つよく／よわく なるよ。かちすぎると つよく、まけると よわくなる！",
+    progCpu:"🤖 コンピュータ Lv{n}（あなたに あわせて つよくなるよ）",
     battleNote:"{n}もん。もんだいを とくと こうげき！ ミスなし・はやいと ダメージ アップ。HPが 0に なったら まけだよ。",
     battleStart:"⚔️ スタート", createBattleRoom:"⚔️ へやを つくる",
     joinBattle:"⚔️ たたかいに はいる", waitingOpponent:"あいてを まっています…",
@@ -2061,7 +2064,8 @@ const I18N = {
     chooseAvatar:"🎨 あなたのアバターを えらんでね", avatarLabel:"アバター", avatarSaved:"✅ アバターを アカウントに ほぞんしました", avatarSaveError:"⚠️ アカウントに ほぞんできませんでした。この デバイスには ほぞんされています。もういちど えらんで ためしてね。",
     progTitle:"⭐ あなたの レベル", progLevel:"レベル {n}", progNext:"レベル{n}まで あと {xp} XP", progMax:"さいこう レベル！👑",
     statGames:"ゲーム", statWins:"かった回数", statCorrect:"せいかい", statStreak:"さいこう れんぞく", statRaces:"レース", statBattles:"たたかい",
-    progBadges:"🏅 バッジ", progHow:"XPは レースと たたかいで せいかいした ときだけ。むずかしい レベル・ミスなし・はやいと おおく もらえるよ。おなじ セットを おなじ日に くりかえすと XPは すくなくなるよ。XPは ゲームが おわったときに もらえるよ。",
+    progBadges:"🏅 バッジ", progHow:"XPは レースと たたかいで せいかいした ときだけ。むずかしい レベル・ミスなし・はやいと おおく もらえるよ。コンピュータは よわい 50%・ふつう 100%・つよい 150% XP。まいにち あそぶと れんぞく ボーナス +10%ずつ（さいだい +50%）。おなじ セットを おなじ日に くりかえすと XPは すくなくなるよ。XPは ゲームが おわったときに もらえるよ。コンピュータの つよさは あなたの はやさに あわせて かわるよ。",
+    progStreak:"🔥 {n}日 れんぞく（XP +{pct}%）", badgeDays7:"7日 れんぞく", badgeDays14:"14日 れんぞく", badgeDays30:"30日 れんぞく",
     progSaveError:"⚠️ レベルを アカウントに ほぞんできませんでした。この デバイスには ほぞんされています。",
     progLevelUp:"🎉 レベル{n}に なった！", progNewBadge:"あたらしい バッジ！",
     badgeFirst:"はじめての ゲーム", badgeFirstWin:"はじめての しょうり", badgeCorrect100:"せいかい 100", badgeCorrect500:"せいかい 500", badgeCorrect1000:"せいかい 1000",
@@ -2107,7 +2111,9 @@ const I18N = {
     charTakenChooseAnother:"Wybiorę inną",
     opponent:"Przeciwnik", oppCpu:"Walka z komputerem", oppHost:"Utwórz walkę 1 na 1",
     oppJoin:"Dołącz do walki (kod)", cpuStrength:"Siła komputera",
-    cpuWeak:"słaby", cpuNormal:"średni", cpuStrong:"silny",
+    cpuWeak:"słaby (XP 50%)", cpuNormal:"średni (XP 100%)", cpuStrong:"silny (XP 150%)",
+    cpuAdapt:"🤖 Komputer dopasowuje się do twojej szybkości: wygrywasz łatwo — robi się silniejszy, przegrywasz — słabszy.",
+    progCpu:"🤖 Komputer Lv{n} (rośnie razem z tobą)",
     battleNote:"{n} pytań. Rozwiązane pytanie = atak! Bez błędów i szybko = więcej obrażeń. HP 0 = przegrana.",
     battleStart:"⚔️ Start walki", createBattleRoom:"⚔️ Utwórz pokój walki",
     joinBattle:"⚔️ Dołącz do walki", waitingOpponent:"Czekamy na przeciwnika…",
@@ -2176,7 +2182,8 @@ const I18N = {
     chooseAvatar:"🎨 Wybierz swój avatar", avatarLabel:"Avatar", avatarSaved:"✅ Avatar zapisany na koncie", avatarSaveError:"⚠️ Nie udało się zapisać avatara na koncie. Na tym urządzeniu jest zapisany — wybierz go jeszcze raz, aby spróbować ponownie.",
     progTitle:"⭐ Twój poziom", progLevel:"Poziom {n}", progNext:"Do poziomu {n}: jeszcze {xp} XP", progMax:"Maksymalny poziom! 👑",
     statGames:"Gry", statWins:"Wygrane", statCorrect:"Poprawne odpowiedzi", statStreak:"Najlepsza seria", statRaces:"Wyścigi", statBattles:"Walki",
-    progBadges:"🏅 Odznaki", progHow:"XP tylko za poprawne odpowiedzi w wyścigu i walce: trudniejszy poziom, brak błędów i szybkość dają więcej. Powtórka tego samego zestawu tego samego dnia daje mniej XP. XP dostajesz po zakończeniu gry.",
+    progBadges:"🏅 Odznaki", progHow:"XP tylko za poprawne odpowiedzi w wyścigu i walce: trudniejszy poziom, brak błędów i szybkość dają więcej. Komputer: słaby 50% XP, średni 100%, silny 150%. Gra każdego dnia daje bonus serii +10% za dzień (maks. +50%). Powtórka tego samego zestawu tego samego dnia daje mniej XP. XP dostajesz po zakończeniu gry. Siła komputera dopasowuje się do twojej szybkości.",
+    progStreak:"🔥 Seria: {n} dni z rzędu (XP +{pct}%)", badgeDays7:"7 dni z rzędu", badgeDays14:"14 dni z rzędu", badgeDays30:"30 dni z rzędu",
     progSaveError:"⚠️ Nie udało się zapisać poziomu na koncie. Na tym urządzeniu jest zapisany.",
     progLevelUp:"🎉 Poziom {n}!", progNewBadge:"Nowa odznaka!",
     badgeFirst:"Pierwsza gra", badgeFirstWin:"Pierwsza wygrana", badgeCorrect100:"100 poprawnych", badgeCorrect500:"500 poprawnych", badgeCorrect1000:"1000 poprawnych",
@@ -2223,7 +2230,9 @@ const I18N = {
     charTakenChooseAnother:"Pick another",
     opponent:"Opponent", oppCpu:"Fight the computer", oppHost:"Create 1 vs 1",
     oppJoin:"Join battle (code)", cpuStrength:"Computer strength",
-    cpuWeak:"weak", cpuNormal:"normal", cpuStrong:"strong",
+    cpuWeak:"weak (50% XP)", cpuNormal:"normal (100% XP)", cpuStrong:"strong (150% XP)",
+    cpuAdapt:"🤖 The computer adapts to your speed: win easily and it gets stronger, lose and it gets weaker.",
+    progCpu:"🤖 Computer Lv{n} (grows with you)",
     battleNote:"{n} questions. Finish a question to attack! No mistakes and fast = more damage. HP 0 = you lose.",
     battleStart:"⚔️ Start battle", createBattleRoom:"⚔️ Create battle room",
     joinBattle:"⚔️ Join the battle", waitingOpponent:"Waiting for an opponent…",
@@ -2292,7 +2301,8 @@ const I18N = {
     chooseAvatar:"🎨 Choose your avatar", avatarLabel:"Avatar", avatarSaved:"✅ Avatar saved to your account", avatarSaveError:"⚠️ The avatar could not be saved to your account. It is saved on this device — choose it again to retry.",
     progTitle:"⭐ Your level", progLevel:"Level {n}", progNext:"{xp} XP to level {n}", progMax:"Max level! 👑",
     statGames:"Games", statWins:"Wins", statCorrect:"Correct answers", statStreak:"Best streak", statRaces:"Races", statBattles:"Battles",
-    progBadges:"🏅 Badges", progHow:"XP only for correct answers in races and battles: harder levels, no mistakes and speed give more. Repeating the same set on the same day gives less XP. You get XP when the game ends.",
+    progBadges:"🏅 Badges", progHow:"XP only for correct answers in races and battles: harder levels, no mistakes and speed give more. Computer: weak 50% XP, normal 100%, strong 150%. Playing every day gives a streak bonus of +10% per day (max +50%). Repeating the same set on the same day gives less XP. You get XP when the game ends. The computer's strength adapts to your speed.",
+    progStreak:"🔥 {n}-day streak (XP +{pct}%)", badgeDays7:"7 days in a row", badgeDays14:"14 days in a row", badgeDays30:"30 days in a row",
     progSaveError:"⚠️ Your level could not be saved to your account. It is saved on this device.",
     progLevelUp:"🎉 Level {n}!", progNewBadge:"New badge!",
     badgeFirst:"First game", badgeFirstWin:"First win", badgeCorrect100:"100 correct", badgeCorrect500:"500 correct", badgeCorrect1000:"1000 correct",
@@ -2898,17 +2908,22 @@ const PROG_BADGES=[
   {id:"perfect",icon:"✨",name:"badgePerfect",test:s=>s.perfect>=1},
   {id:"level10",icon:"⭐",name:"badgeLevel10",test:(s,lv)=>lv>=10},
   {id:"level25",icon:"💎",name:"badgeLevel25",test:(s,lv)=>lv>=25},
-  {id:"level50",icon:"👑",name:"badgeLevel50",test:(s,lv)=>lv>=50}
+  {id:"level50",icon:"👑",name:"badgeLevel50",test:(s,lv)=>lv>=50},
+  {id:"days7",icon:"📅",name:"badgeDays7",test:s=>s.bestDayStreak>=7},
+  {id:"days14",icon:"🗓️",name:"badgeDays14",test:s=>s.bestDayStreak>=14},
+  {id:"days30",icon:"💪",name:"badgeDays30",test:s=>s.bestDayStreak>=30}
 ];
 const PROG_NUM_FIELDS=["xp","games","races","battles","wins","correct",
-  "mistakes","correctChars","bestStreak","perfect"];
+  "mistakes","correctChars","bestStreak","perfect",
+  "dayStreak","bestDayStreak"];
 let progStats=null, progStatsUid=null, progSaveError=false,
     progSaveChain=Promise.resolve(), progSession=null,
     progToastTimer=null;
 const progLoggedUid=()=>
   fb.user&&!fb.user.isAnonymous&&fb.uid?fb.uid:null;
 function progDefaultStats(){
-  const s={badges:{},day:"",daySets:{}};
+  const s={badges:{},day:"",daySets:{},lastPlayDay:"",
+    cpuSkill:0,cpuGames:0};
   for(const f of PROG_NUM_FIELDS) s[f]=0;
   return s;
 }
@@ -2924,6 +2939,13 @@ function progCleanStats(raw){
         Math.max(1,Math.floor(Number(raw.badges[b.id])||1));
   if(typeof raw.day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(raw.day))
     s.day=raw.day;
+  if(typeof raw.lastPlayDay==="string"&&
+     /^\d{4}-\d{2}-\d{2}$/.test(raw.lastPlayDay))
+    s.lastPlayDay=raw.lastPlayDay;
+  /* adaptive computer: cpuSkill is a float (chars/sec the
+     computer should type at to match this player) */
+  s.cpuSkill=Math.min(15,Math.max(0,Number(raw.cpuSkill)||0));
+  s.cpuGames=Math.max(0,Math.floor(Number(raw.cpuGames)||0));
   if(raw.daySets&&typeof raw.daySets==="object")
     for(const [k,v] of Object.entries(raw.daySets).slice(0,60))
       if(/^[a-z0-9-]{1,40}$/.test(k))
@@ -2940,6 +2962,20 @@ function progMergeStats(a,b){
     if(ts.length) s.badges[bd.id]=Math.min(...ts);
   }
   const later=a.day>=b.day?a:b, earlier=a.day>=b.day?b:a;
+  if(a.lastPlayDay===b.lastPlayDay){
+    s.lastPlayDay=a.lastPlayDay;
+    s.dayStreak=Math.max(a.dayStreak||0,b.dayStreak||0);
+  }else{
+    const streakLater=a.lastPlayDay>b.lastPlayDay?a:b;
+    s.lastPlayDay=streakLater.lastPlayDay;
+    s.dayStreak=streakLater.dayStreak||0;
+  }
+  /* computer skill: the side with more CPU games is fresher */
+  const cpuSrc=(a.cpuGames||0)>(b.cpuGames||0)?a:
+    (b.cpuGames||0)>(a.cpuGames||0)?b:
+    (a.cpuSkill||0)>=(b.cpuSkill||0)?a:b;
+  s.cpuSkill=cpuSrc.cpuSkill||0;
+  s.cpuGames=Math.max(a.cpuGames||0,b.cpuGames||0);
   s.day=later.day;
   s.daySets={...later.daySets};
   if(earlier.day===later.day)
@@ -3017,6 +3053,17 @@ function progTitle(level){
   for(const x of PROG_TITLES) if(level>=x.lv) title=x;
   return title[lang]||title.ja;
 }
+function progEffectiveStreak(s){
+  /* a streak counts only if the last game was today or
+     yesterday; after a longer break it starts again */
+  if(!s.lastPlayDay) return 0;
+  const yest=new Date(); yest.setDate(yest.getDate()-1);
+  const yesterday=yest.getFullYear()+"-"+
+    String(yest.getMonth()+1).padStart(2,"0")+"-"+
+    String(yest.getDate()).padStart(2,"0");
+  return (s.lastPlayDay===progToday()||
+    s.lastPlayDay===yesterday)?s.dayStreak:0;
+}
 function renderProgPanel(){
   const panel=$("progPanel");
   if(!panel) return;
@@ -3041,6 +3088,11 @@ function renderProgPanel(){
       ?t("progNext").replace("{n}",info.level+1)
           .replace("{xp}",info.next-s.xp)
       :t("progMax"))}</div>`+
+    `<div class="prognext small">${esc(t("progStreak")
+      .replace("{n}",progEffectiveStreak(s))
+      .replace("{pct}",Math.min(50,progEffectiveStreak(s)*10)))}</div>`+
+    (s.cpuSkill>0?`<div class="prognext small">${esc(t("progCpu")
+      .replace("{n}",cpuLevel(s.cpuSkill)))}</div>`:"")+
     `<div class="progstats">`+
       stat(s.games,t("statGames"))+stat(s.wins,t("statWins"))+
       stat(s.correct,t("statCorrect"))+stat(accuracy,t("accuracy"))+
@@ -3088,6 +3140,8 @@ function progSessionStart(){
   if(progSession&&progSession.key===key&&progSession.uid===uid)
     return; /* same game (resume/reconnect): keep counting */
   progSession={key,uid,kind:state.battle?"battle":"race",
+    cpuStrength:state.battle&&state.battle.kind==="cpu"
+      ?state.battle.cpuStrength||$("bCpuStrength").value:null,
     level:Number(r.level)||0,setKey:progSetKey(),
     correct:0,correctChars:0,mistakes:0,streak:0,bestStreak:0,
     xpRaw:0,qMistakesStart:state.mistakes||0,
@@ -3138,8 +3192,27 @@ function progAward(kind,result){
   const repeats=s.daySets[ses.setKey]||0;
   const factor=repeats===0?1:repeats===1?0.5:0.25;
   s.daySets[ses.setKey]=repeats+1;
+  /* daily streak: playing on consecutive days gives +10% XP
+     per streak day, up to +50%; a break resets the streak
+     but never takes away earned levels */
+  const yest=new Date(); yest.setDate(yest.getDate()-1);
+  const yesterday=yest.getFullYear()+"-"+
+    String(yest.getMonth()+1).padStart(2,"0")+"-"+
+    String(yest.getDate()).padStart(2,"0");
+  if(s.lastPlayDay===today) s.dayStreak=Math.max(1,s.dayStreak);
+  else if(s.lastPlayDay===yesterday) s.dayStreak+=1;
+  else s.dayStreak=1;
+  s.lastPlayDay=today;
+  s.bestDayStreak=Math.max(s.bestDayStreak,s.dayStreak);
+  const streakPct=Math.min(50,s.dayStreak*10);
+  /* computer strength: weak 50% XP, normal 100%, strong 150%,
+     so farming the easy computer cannot match beating the
+     strong one */
+  const cpuFactor=ses.cpuStrength==="weak"?0.5:
+    ses.cpuStrength==="strong"?1.5:1;
   const bonus=result==="win"?10:result==="draw"?3:0;
-  let gain=Math.round((ses.xpRaw+bonus)*factor);
+  let gain=Math.round((ses.xpRaw+bonus)*factor*cpuFactor*
+    (1+streakPct/100));
   if(ses.correct>0) gain=Math.max(1,gain);
   s.xp+=gain; s.games++;
   if(kind==="race") s.races++; else s.battles++;
@@ -3155,7 +3228,7 @@ function progAward(kind,result){
       s.badges[b.id]=Date.now(); newBadges.push(b);
     }
   progStoreLocal(); progSaveToAccount(); renderProgPanel();
-  progShowToast(gain,level,level>beforeLevel,newBadges);
+  progShowToast(gain,level,level>beforeLevel,newBadges,s.dayStreak);
 }
 function progAwardRace(roomEnded){
   /* my own finish, or the room ended before I finished:
@@ -3173,10 +3246,11 @@ function progAwardBattle(winner){
   progAward("battle",winner==="me"?"win":
     winner==="draw"?"draw":"lose");
 }
-function progShowToast(gain,level,leveledUp,newBadges){
+function progShowToast(gain,level,leveledUp,newBadges,dayStreak){
   const el=$("progToast");
   if(!el) return;
   let text="⭐ +"+gain+" XP · Lv "+level;
+  if(dayStreak>=2) text+=" · 🔥"+dayStreak;
   if(leveledUp) text+=" · "+t("progLevelUp").replace("{n}",level);
   if(newBadges.length)
     text+=" · "+t("progNewBadge")+" "+
@@ -5843,7 +5917,8 @@ function renderBattle(){
   const oppRec=state.players[battleOppId()];
   let oppName,oppChar;
   if(b.kind==="cpu"){
-    oppName=t("botName"); oppChar=b.oppChar||CPU_CHAR;
+    oppName=t("botName")+" Lv"+cpuLevel(b.cpuCps||b.cpuStartCps||1.8);
+    oppChar=b.oppChar||CPU_CHAR;
   } else if(oppRec){
     const s=splitNickChar(oppRec.nickname);
     oppName=s.name||("ID "+battleOppId());
@@ -5880,6 +5955,7 @@ function renderBattle(){
     b.over=true; b.winner=winner;
     progAwardBattle(winner);
     if(b.kind==="cpu"){
+      cpuSaveSkill(winner);
       clearInterval(state.cpuTimer); state.cpuTimer=null;
       if(state.room) state.room.status="finished";
     }
@@ -6219,6 +6295,97 @@ function battleQuestionSetup(){
     questionsJson:raceQuestionsJson(source,raceLevel||1,randomSet),
     count,order:rememberBattleOrder($("bOrder").value)};
 }
+/* ---- adaptive computer ----
+   The computer's typing speed follows the player: it starts
+   from the chosen strength (weak/normal/strong) or, once we
+   know the player, from their remembered skill, then drifts
+   toward the player's current pace (correct chars/sec,
+   mistakes counted against it) during the battle. Winning
+   easily pushes it up, losing eases it off, so the player
+   wins about half the games at every level of skill. There
+   is no practical ceiling: the clamp (15 chars/sec) is far
+   beyond human romaji typing, so a very fast player keeps
+   meeting a faster computer. The remembered skill is saved
+   on the account (stats.cpuSkill, logged-in) and locally
+   (guests and as this device's copy). Parameters tuned by
+   simulation: normal ~50% player wins from beginner to
+   7 chars/sec, weak easier, strong harder. */
+const CPU_BASE_CPS={weak:1.1,normal:1.8,strong:2.6};
+const CPU_LEVEL_FACTOR={weak:0.93,normal:1,strong:1.07};
+const CPU_PACE_FACTOR=1.13;
+function cpuClampCps(v){
+  return Math.min(15,Math.max(0.35,Number(v)||0.35));
+}
+function cpuLevel(cps){ return Math.max(1,Math.round(cps*5)); }
+function cpuMistakeRate(cps){
+  return Math.min(0.5,Math.max(0.02,0.5-0.13*cps));
+}
+function cpuStoredSkill(){
+  const s=progEnsureStats();
+  if(s&&s.cpuSkill>0) return cpuClampCps(s.cpuSkill);
+  const n=Number(battleSettingLocal("romajiRaceCpuSkill"));
+  return Number.isFinite(n)&&n>0?cpuClampCps(n):0;
+}
+function cpuStartCps(strength){
+  const skill=cpuStoredSkill();
+  if(!skill) return CPU_BASE_CPS[strength]||CPU_BASE_CPS.normal;
+  return cpuClampCps(skill*(CPU_LEVEL_FACTOR[strength]||1));
+}
+/* the player's effective pace this battle: correct chars per
+   second (partial question included), mistakes counting
+   against it because they also cut battle damage */
+function cpuPlayerPace(){
+  const b=state.battle;
+  if(!b||b.kind!=="cpu"||!state.room) return 0;
+  if(state.qIndex<2) return 0;
+  const chars=state.correctChars||0;
+  if(chars<8) return 0;
+  let elapsed=(Date.now()-(state.room.startAt||Date.now()))/1000;
+  if(state.finished&&state.finishMs!=null)
+    elapsed=Math.min(elapsed,state.finishMs/1000);
+  if(elapsed<3) return 0;
+  const mist=state.mistakes||0;
+  const errRatio=mist/Math.max(1,chars+mist);
+  return (chars/elapsed)*(1-Math.min(0.4,errRatio*1.3));
+}
+function cpuAdaptTick(b,dt){
+  const pace=cpuPlayerPace();
+  if(!pace) return;
+  const factor=CPU_LEVEL_FACTOR[b.cpuStrength]||1;
+  const conf=Math.min(1,state.qIndex/3);
+  let target=b.cpuStartCps+
+    (pace*CPU_PACE_FACTOR*factor-b.cpuStartCps)*conf;
+  /* close-game nudge: ahead on HP -> the computer pushes
+     harder, behind -> it eases off (target ~50% wins) */
+  const hp=battleHp(),hpMax=battleHpMax()||1;
+  const lead=Math.max(-0.6,Math.min(0.6,(hp.me-hp.opp)/hpMax));
+  target=cpuClampCps(target*(1+lead*0.3));
+  /* drift toward the target, never jump (~3s time constant) */
+  const k=1-Math.exp(-dt/3);
+  b.cpuCps=cpuClampCps(b.cpuCps+(target-b.cpuCps)*k);
+}
+/* remember this player's level after a CPU battle (also when
+   leaving mid-battle, from the pace typed so far) */
+function cpuSaveSkill(result){
+  const b=state.battle;
+  if(!b||b.kind!=="cpu"||b.cpuSkillSaved) return;
+  const pace=cpuPlayerPace();
+  if(!pace) return;
+  b.cpuSkillSaved=true;
+  /* a win makes the next computer a bit stronger, a loss a
+     bit weaker, on top of the measured pace */
+  const adj=result==="me"?1.10:result==="opp"?0.92:1;
+  const measured=cpuClampCps(pace*CPU_PACE_FACTOR*adj);
+  const prev=cpuStoredSkill();
+  const skill=prev?cpuClampCps(prev*0.5+measured*0.5):measured;
+  battleSettingStore("romajiRaceCpuSkill",skill.toFixed(3));
+  const s=progEnsureStats();
+  if(s){
+    s.cpuSkill=Math.round(skill*1000)/1000;
+    s.cpuGames=(s.cpuGames||0)+1;
+    progStoreLocal(); progSaveToAccount(); renderProgPanel();
+  }
+}
 function startCpuBattle(nickname){
   const qs=battleQuestionSetup();
   if(!qs){
@@ -6229,6 +6396,12 @@ function startCpuBattle(nickname){
   state.mode="cpu"; state.myId=1; state.myNickname=nickname;
   state.roomCode=null; state.teacherPlaying=false;
   state.battle=newBattle("cpu",battleChar,{nickname});
+  state.battle.cpuStrength=$("bCpuStrength").value;
+  /* adaptive computer: start at this player's remembered
+     level (or the chosen strength's base the first time) */
+  state.battle.cpuStartCps=cpuStartCps(state.battle.cpuStrength);
+  state.battle.cpuCps=state.battle.cpuStartCps;
+  state.battle.cpuSkillSaved=false;
   /* the computer always fights as the robot */
   state.battle.oppChar=CPU_CHAR;
   state.room={status:"countdown",level:qs.level,count:qs.count,
@@ -6249,10 +6422,7 @@ function startCpuBattle(nickname){
 }
 function startCpuTimer(){
   clearInterval(state.cpuTimer);
-  const strength=$("bCpuStrength").value;
-  const cps={weak:1.0,normal:1.6,strong:2.4}[strength]||1.6;
-  const mistakeRate={weak:.35,normal:.2,strong:.08}[strength]||.2;
-  let last=Date.now();
+  let last=Date.now(), shownLevel=0;
   state.cpuTimer=setInterval(()=>{
     const now=Date.now(),dt=(now-last)/1000; last=now;
     const b=state.battle;
@@ -6263,13 +6433,23 @@ function startCpuTimer(){
     if(state.room.status==="countdown"){
       state.room.status="racing"; renderRoomHead();
     }
+    /* the computer adapts to the player's pace as they type;
+       its shown level follows the current speed */
+    if(!b.cpuCps){
+      b.cpuStartCps=cpuStartCps(b.cpuStrength||$("bCpuStrength").value);
+      b.cpuCps=b.cpuStartCps;
+    }
+    cpuAdaptTick(b,dt);
+    if(cpuLevel(b.cpuCps)!==shownLevel){
+      shownLevel=cpuLevel(b.cpuCps); renderBattle();
+    }
     const total=state.questions.length;
     if(b.cpuQ>=total) return;
     const q=state.questions[b.cpuQ];
-    b.cpuChars+=cps*(0.7+Math.random()*0.6)*dt;
+    b.cpuChars+=b.cpuCps*(0.7+Math.random()*0.6)*dt;
     if(b.cpuChars<q[1].length) return;
     b.cpuChars=0;
-    b.cpuQMistakes=Math.random()<mistakeRate
+    b.cpuQMistakes=Math.random()<cpuMistakeRate(b.cpuCps)
       ?1+Math.floor(Math.random()*2):0;
     b.cpuMistakes+=b.cpuQMistakes;
     const dmg=battleDamage(b.cpuQMistakes,
@@ -7217,6 +7397,10 @@ $("joinBtn").addEventListener("click", async ()=>{
 async function goHome(){
   stopTick();
   clearInterval(state.cpuTimer); state.cpuTimer=null;
+  /* leaving a CPU battle mid-game still teaches the computer
+     this player's pace (no win/loss adjustment) */
+  if(state.battle&&state.battle.kind==="cpu"&&!state.battle.over)
+    cpuSaveSkill(null);
   /* leaving as teacher forgets the room, so the teacher panel
      opens the setup for a new race instead of resuming this one */
   if(state.mode==="teacher"&&!state.battle) localStorage.removeItem("romajiRaceTeacherRoom");
