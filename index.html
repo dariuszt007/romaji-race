@@ -2795,6 +2795,7 @@ const isIctOwlOwner=()=>
 let accountAvatarId=null, avatarOwnerUid=null;
 let avatarPickerOpen=false; /* grid shows only after the current avatar is clicked */
 let avatarPending=false, avatarPendingUid=null,
+    avatarLatestSaveId=null,
     avatarSaveChain=Promise.resolve();
 const validAccountAvatar=id=>{
   if(id===ICT_OWL_AVATAR.id) return isIctOwlOwner()?id:null;
@@ -2934,14 +2935,28 @@ async function saveAvatarToAccount(id,uid){
 function queueAvatarSave(id){
   const uid=fb.uid;
   avatarPending=true; avatarPendingUid=uid;
+  avatarLatestSaveId=id;
   avatarSaveChain=avatarSaveChain.then(async()=>{
     const ok=await saveAvatarToAccount(id,uid);
-    if(avatarPendingUid===uid&&accountAvatarId===id){
+    /* only the newest queued choice clears the pending flag,
+       even if the account panel has since switched accounts —
+       otherwise a stale pending flag would block every later
+       load of this account's avatar from Firebase */
+    if(avatarPendingUid===uid&&avatarLatestSaveId===id){
       avatarPending=false; avatarPendingUid=null;
-      if(avatarOwnerUid===uid){
+      avatarLatestSaveId=null;
+      if(avatarOwnerUid===uid&&accountAvatarId===id){
         const m=$("avatarMsg");
         if(m) m.textContent=ok?t("avatarSaved"):t("avatarSaveError");
       }
+      /* The account copy wins: re-read it after saving, so a
+         change made on another device while this save was in
+         flight (and ignored by the live listener meanwhile)
+         is picked up instead of leaving this device stale.
+         On failure the local choice stays, with the error
+         message above, until the next load/open. */
+      if(ok&&fb.user&&!fb.user.isAnonymous&&fb.uid===uid)
+        loadAvatarFromAccount();
     }
   });
   return avatarSaveChain;
@@ -3119,10 +3134,29 @@ function progSaveToAccount(){
   progSaveChain=progSaveChain.then(async()=>{
     if(!fb.db||progLoggedUid()!==uid) return;
     try{
-      const {ref,update}=fb.fns;
+      const {ref,get,update}=fb.fns;
+      /* Merge with the account copy before writing, so XP
+         earned on another device is never overwritten by this
+         device's older local copy (the bigger counter wins).
+         Use the freshest local stats, not only the snapshot,
+         in case more was earned while this save waited. */
+      let toSave=(progStatsUid===uid&&progStats)
+        ?JSON.parse(JSON.stringify(progStats)):snapshot;
+      try{
+        const snap=await get(ref(fb.db,
+          `teachers/${uid}/settings/stats`));
+        if(snap.exists())
+          toSave=progMergeStats(toSave,progCleanStats(snap.val()));
+      }catch(e){ /* read failed: still try the write below */ }
+      if(progLoggedUid()!==uid) return;
       await update(ref(fb.db,`teachers/${uid}/settings`),
-        {stats:snapshot});
-      if(progStatsUid===uid&&progSaveError){
+        {stats:toSave});
+      if(progStatsUid===uid&&progStats){
+        /* show the merged totals (incl. the other device's XP);
+           anything earned during the write is kept by the merge
+           and saved by its own queued save */
+        progStats=progMergeStats(progStats,toSave);
+        progStoreLocal();
         progSaveError=false; renderProgPanel();
       }
     }catch(e){
@@ -3150,6 +3184,65 @@ async function loadStatsFromAccount(){
       progSaveToAccount(); /* adopt this device's progress */
     }
   }catch(e){ /* local copy still shows */ }
+}
+/* Same account on several devices: the Firebase copy is the
+   truth, the per-device local copy is only a cache. While
+   logged in, listen live to the account avatar and stats, so
+   a change made on another device (a new avatar, XP earned)
+   shows here at once — and re-load both on login, on opening
+   the account panel and on returning to the page, in case the
+   live connection was asleep. The avatar on the account wins
+   over this device's local copy; stats merge (bigger counter
+   wins) so progress is never lost either way. */
+let accountSyncUid=null, accountSyncUnsubs=[],
+    lastAccountSyncAt=0;
+function stopAccountSync(){
+  for(const unsub of accountSyncUnsubs)
+    try{ unsub(); }catch(e){}
+  accountSyncUnsubs=[]; accountSyncUid=null;
+}
+function startAccountSync(){
+  const uid=progLoggedUid();
+  if(!uid||!fb.db||!fb.fns){ stopAccountSync(); return; }
+  if(accountSyncUid===uid) return;
+  stopAccountSync();
+  accountSyncUid=uid;
+  const {ref,onValue}=fb.fns;
+  accountSyncUnsubs.push(onValue(
+    ref(fb.db,`teachers/${uid}/settings/avatar`),snap=>{
+      if(progLoggedUid()!==uid) return;
+      const remote=validAccountAvatar(
+        snap.exists()?snap.val():null);
+      if(!remote) return; /* none on the account yet: the
+        load below adopts this device's local choice */
+      if(avatarPending&&avatarPendingUid===uid) return;
+        /* a fresh choice here is still saving; queueAvatarSave
+           re-reads the account copy when it finishes */
+      if(remote!==accountAvatarId||avatarOwnerUid!==uid){
+        accountAvatarId=remote; avatarOwnerUid=uid;
+        storeAvatarLocal(remote); renderAccountAvatar();
+      }
+    },()=>{}));
+  accountSyncUnsubs.push(onValue(
+    ref(fb.db,`teachers/${uid}/settings/stats`),snap=>{
+      if(progLoggedUid()!==uid||!snap.exists()) return;
+      progEnsureStats();
+      if(!progStats) return;
+      const remote=progCleanStats(snap.val());
+      const merged=progMergeStats(progStats,remote);
+      if(JSON.stringify(merged)!==JSON.stringify(progStats)){
+        progStats=merged; progStoreLocal(); renderProgPanel();
+      }
+      if(JSON.stringify(merged)!==JSON.stringify(remote))
+        progSaveToAccount(); /* this device is ahead: push it */
+    },()=>{}));
+}
+function syncAccountFromFirebase(){
+  if(!progLoggedUid()||!fb.db) return;
+  lastAccountSyncAt=Date.now();
+  startAccountSync();
+  loadAvatarFromAccount();
+  loadStatsFromAccount();
 }
 const progXpForLevel=lv=>lv<=1?0:30*(lv-1)+5*(lv-1)*(lv-1);
 function progLevelInfo(xp){
@@ -7036,7 +7129,8 @@ async function initFirebase(){
     remove:(r)=>r.remove(),
     runTransaction:(r,fn)=>r.transaction(fn),
     onDisconnect:(r)=>r.onDisconnect(),
-    onValue:(r,cb)=>{ r.on("value",cb); return ()=>r.off("value",cb); }
+    onValue:(r,cb,errCb)=>{ r.on("value",cb,errCb);
+      return ()=>r.off("value",cb); }
   };
   fb.authFns={
     signInWithEmailAndPassword:(auth,email,pw)=>auth.signInWithEmailAndPassword(email,pw),
@@ -7072,11 +7166,12 @@ async function initFirebase(){
     /* Logged out (anonymous): never keep a teacher's private sets
        on this device, even if an older version left them behind. */
     if(user&&user.isAnonymous){
+      stopAccountSync();
       clearLocalSets();
       loadPublicSets();
     }
-    if(user&&!user.isAnonymous){ loadAvatarFromAccount();
-      loadStatsFromAccount(); }
+    if(user&&!user.isAnonymous) syncAccountFromFirebase();
+      /* avatar + XP from the account, live from now on */
     renderTeacherLogin();
     updateCustomInfo();
   });
@@ -7096,8 +7191,14 @@ function fbError(e, elId){
    anonymous student session) is signed in. */
 function teacherLoginId(){
   if(!fb.user||fb.user.isAnonymous) return "";
-  return (fb.user.email||"").replace("@romaji-race.local","")||
-    localStorage.getItem("romajiRaceTeacherId")||"";
+  const email=fb.user.email||"";
+  if(email.endsWith("@romaji-race.local"))
+    return email.slice(0,-"@romaji-race.local".length);
+  /* the account's email was changed to a recovery address:
+     the ID typed at login on this device is still the
+     account ID (also for the exclusive ICT owl avatar) */
+  return localStorage.getItem("romajiRaceTeacherId")||
+    email.replace(/@.*$/,"")||"";
 }
 /* Battle nickname: a logged-in person always joins with their
    account ID as the nickname — the field shows it locked and
@@ -7126,7 +7227,7 @@ function renderTeacherLogin(){
   renderAccountAvatar();
   renderProgPanel();
   if(teacher){
-    const id=(fb.user.email||"").replace("@romaji-race.local","")||fb.user.displayName||"";
+    const id=teacherLoginId()||fb.user.displayName||"";
     status.innerHTML=esc(t("loggedInAs")).replace("{email}","<b>"+esc(id)+"</b>");
     status.className="loggedchip";
     renderLoggedChipAvatar(accountAvatarSrc(accountAvatarId));
@@ -7177,6 +7278,8 @@ async function teacherAuth(create){
     else localStorage.removeItem("romajiRacePin");
     $("teacherPinInput").value="";
     renderTeacherLogin();
+    syncAccountFromFirebase(); /* this account's avatar + XP,
+      replacing whatever this device had cached locally */
     msg("teacherLoginMsg","","ok");
     if(create) $("newAccountCard").classList.remove("hidden");
     await loadSetsFromFirebase();
@@ -7194,7 +7297,25 @@ function openAccount(){
   renderTeacherLogin();
   $("accountOverlay").classList.remove("hidden");
   if(!teacherLoginId()) setTimeout(()=>$("teacherIdInput").focus(),50);
+  /* Always re-read the avatar + XP from the account when the
+     panel opens: the same account may have been changed on
+     another device since this page loaded, and the account
+     copy wins over this device's local cache. */
+  if(firebaseReady())
+    initFirebase().then(()=>syncAccountFromFirebase())
+      .catch(()=>{});
 }
+/* Returning to the page (switching back to this tab/app on
+   another device) also re-reads the account copy, throttled
+   so plain window focus changes do not spam Firebase. */
+function resyncAccountOnReturn(){
+  if(document.hidden) return;
+  if(Date.now()-lastAccountSyncAt<10000) return;
+  if(firebaseReady()&&fb.db) syncAccountFromFirebase();
+}
+document.addEventListener("visibilitychange",
+  resyncAccountOnReturn);
+window.addEventListener("focus",resyncAccountOnReturn);
 function closeAccount(){ avatarPickerOpen=false;
   $("accountOverlay").classList.add("hidden"); }
 $("accountBtn").addEventListener("click",openAccount);
@@ -7416,8 +7537,7 @@ function resetPlayersPayload(payload){
 $("joinAsPlayerBtn").addEventListener("click", ()=>{
   /* logged-in teacher: nickname is the login ID, no choice needed */
   if(fb.user && !fb.user.isAnonymous){
-    const id=(fb.user.email||"").replace("@romaji-race.local","")||
-      localStorage.getItem("romajiRaceTeacherId")||"先生";
+    const id=teacherLoginId()||"先生";
     joinAsPlayer(id); return;
   }
   $("joinAsPlayerRow").classList.toggle("hidden");
