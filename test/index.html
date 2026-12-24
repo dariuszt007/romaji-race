@@ -1330,6 +1330,11 @@
     border-radius:50%;border:2px solid var(--line);background:#ffffff;
     font-size:17px;font-weight:900;color:var(--ink);cursor:pointer}
   .accountcard .btnrow{margin-top:12px}
+  /* add-email form at the top of the account panel: on a phone
+     the email field takes its own row, PIN + save share the next */
+  #recoveryBox .recrow #recoveryEmailInput{flex:1 1 200px}
+  #recoveryBox .recrow #recoveryPinInput{flex:0 1 150px}
+  #recoveryBox .recrow #recoverySaveBtn{flex:0 0 auto}
   @media (max-width:560px){
     h1{font-size:clamp(27px,7.4vw,34px)}
     .accountbtn{width:44px;height:44px;font-size:21px}
@@ -1885,8 +1890,27 @@
       <button class="ghostbtn hidden" id="teacherLogoutBtn" type="button"
         data-i18n="logout">ログアウト</button>
       <button class="ghostbtn hidden" id="recoveryToggleBtn" type="button"
+        aria-controls="recoveryBox" aria-expanded="false"
         data-i18n="addMail">📧 メール追加</button>
     </div>
+    <div class="hidden" id="newAccountCard">
+      <div class="nac-title" data-i18n="nacTitle"></div>
+      <div class="nac-text" data-i18n="nacText"></div>
+      <div class="nac-btns">
+        <button id="nacAddBtn" type="button" data-i18n="nacAdd"></button>
+        <button id="nacLaterBtn" type="button" data-i18n="nacLater"></button>
+      </div>
+    </div>
+    <div class="hidden" id="recoveryBox">
+      <label class="f" data-i18n="recoveryEmailLabel"></label>
+      <div class="recrow">
+        <input type="email" id="recoveryEmailInput" autocomplete="email" placeholder="np. yamada@school.jp">
+        <input type="password" id="recoveryPinInput" inputmode="numeric" maxlength="6" data-i18n-placeholder="confirmPin" placeholder="PIN">
+        <button id="recoverySaveBtn" type="button" data-i18n="recoverySave"></button>
+      </div>
+      <p class="small" data-i18n="recoveryNote"></p>
+    </div>
+    <div id="teacherLoginMsg"></div>
     <div class="progpanel hidden" id="progPanel"></div>
     <div class="avatarpicker hidden" id="avatarPicker">
       <div class="avatarpicker-title" data-i18n="chooseAvatar">🎨 あなたのアバターを えらんでね</div>
@@ -1927,24 +1951,6 @@
         <p class="small" data-i18n="forgotNote"></p>
       </div>
       <p class="small" data-i18n="loginNote">メールアドレスは いりません。ログインのときは、アカウント作成のときに きめた IDと PINを いれてください。</p>
-    </div>
-    <div id="teacherLoginMsg"></div>
-    <div class="hidden" id="newAccountCard">
-      <div class="nac-title" data-i18n="nacTitle"></div>
-      <div class="nac-text" data-i18n="nacText"></div>
-      <div class="nac-btns">
-        <button id="nacAddBtn" type="button" data-i18n="nacAdd"></button>
-        <button id="nacLaterBtn" type="button" data-i18n="nacLater"></button>
-      </div>
-    </div>
-    <div class="hidden" id="recoveryBox">
-      <label class="f" data-i18n="recoveryEmailLabel"></label>
-      <div class="recrow">
-        <input type="email" id="recoveryEmailInput" autocomplete="email" placeholder="np. yamada@school.jp">
-        <input type="password" id="recoveryPinInput" inputmode="numeric" maxlength="6" data-i18n-placeholder="confirmPin" placeholder="PIN" style="flex:0 0 110px">
-        <button id="recoverySaveBtn" type="button" data-i18n="recoverySave"></button>
-      </div>
-      <p class="small" data-i18n="recoveryNote"></p>
     </div>
   </div>
 </div>
@@ -7294,6 +7300,8 @@ async function teacherAuth(create){
 }
 function openAccount(){
   avatarPickerOpen=false;
+  hideRecoveryBox();
+  msg("teacherLoginMsg","","ok");
   renderTeacherLogin();
   $("accountOverlay").classList.remove("hidden");
   if(!teacherLoginId()) setTimeout(()=>$("teacherIdInput").focus(),50);
@@ -7341,12 +7349,33 @@ for(const id of ["teacherIdInput","teacherPinInput"])
     if(e.key==="Enter") $("teacherLoginBtn").click();
   });
 $("forgotPinBtn").addEventListener("click",()=>$("forgotBox").classList.toggle("hidden"));
-$("recoveryToggleBtn").addEventListener("click",()=>$("recoveryBox").classList.toggle("hidden"));
+/* The add-email form lives at the top of the account panel,
+   right under the Add email button. Opening it scrolls the
+   panel back to the top so the form is in view, and saving
+   the email hides it again on its own (see recoverySaveBtn). */
+function openRecoveryBox(){
+  $("recoveryBox").classList.remove("hidden");
+  $("recoveryToggleBtn").setAttribute("aria-expanded","true");
+  const card=document.querySelector(".accountcard");
+  if(card) card.scrollTop=0;
+  $("recoveryEmailInput").focus();
+}
+function hideRecoveryBox(){
+  $("recoveryBox").classList.add("hidden");
+  $("recoveryToggleBtn").setAttribute("aria-expanded","false");
+}
+$("recoveryToggleBtn").addEventListener("click",()=>{
+  if($("recoveryBox").classList.contains("hidden")) openRecoveryBox();
+  else hideRecoveryBox();
+});
 $("nacAddBtn").addEventListener("click",()=>{
   $("newAccountCard").classList.add("hidden");
-  $("recoveryBox").classList.remove("hidden");
-  $("recoveryEmailInput").focus();
+  openRecoveryBox();
 });
+for(const id of ["recoveryEmailInput","recoveryPinInput"])
+  $(id).addEventListener("keydown",e=>{
+    if(e.key==="Enter") $("recoverySaveBtn").click();
+  });
 $("nacLaterBtn").addEventListener("click",()=>$("newAccountCard").classList.add("hidden"));
 $("forgotSendBtn").addEventListener("click",async ()=>{
   const mail=$("forgotEmailInput").value.trim().toLowerCase();
@@ -7375,7 +7404,11 @@ $("recoverySaveBtn").addEventListener("click",async ()=>{
     }
     await fb.authFns.verifyBeforeUpdateEmail(fb.user,mail);
     localStorage.setItem("romajiRaceRecoveryEmail",mail);
-    msg("teacherLoginMsg",t("recoverySaved"),"ok"); $("recoveryBox").classList.add("hidden");
+    $("recoveryPinInput").value="";
+    hideRecoveryBox(); /* the form closes itself once the mail is saved */
+    msg("teacherLoginMsg",t("recoverySaved"),"ok");
+    const card=document.querySelector(".accountcard");
+    if(card) card.scrollTop=0;
   }catch(e){ fbError(e,"teacherLoginMsg"); }
 });
 $("teacherLogoutBtn").addEventListener("click",async ()=>{
