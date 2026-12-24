@@ -1469,7 +1469,6 @@
       <button class="bigbtn" id="battleStartBtn" type="button">⚔️ スタート</button>
       <button class="ghostbtn" data-back type="button" data-i18n="back">← もどる</button>
     </div>
-    <div class="small" style="margin-top:10px" data-i18n="eisuuHint"></div>
   </section>
 
   <!-- ===== TEACHER SETUP ===== -->
@@ -3434,7 +3433,10 @@ function renderRoomHead(){
   /* after the finish the big home button under the results replaces Leave */
   $("leaveBtn").classList.toggle("hidden", doneRace && state.mode!=="teacher");
   if(!isTeacher) $("removeIdRow").classList.add("hidden");
-  $("kbCheckWrap").classList.toggle("hidden", !((state.mode==="student"||state.teacherPlaying) && r.status==="lobby"));
+  /* keyboard check card is race-only: in a battle there is no
+     keyboard information at all, before joining or in the lobby */
+  $("kbCheckWrap").classList.toggle("hidden", !!state.battle ||
+    !((state.mode==="student"||state.teacherPlaying) && r.status==="lobby"));
   $("joinAsPlayerBtn").classList.toggle("hidden", !(isTeacher && !state.teacherPlaying && r.status==="lobby" && !state.battle));
   if(state.teacherPlaying || r.status!=="lobby") $("joinAsPlayerRow").classList.add("hidden");
   if(state.battle&&r.status==="lobby"&&state.battle.kind==="host")
@@ -3548,6 +3550,8 @@ function renderQuestion(){
     !(state.battle && state.battle.over) &&
     !(state.room && state.room.status==="finished" && !state.battle);
   $("qCard").classList.toggle("hidden", !showQ);
+  /* battles never show the keyboard warning popup */
+  if(state.battle) $("kbWarn").classList.add("hidden");
   if(!showQ) return;
   const cd=$("countdownText"), body=$("qBody");
   if(phase==="countdown"){
@@ -4425,6 +4429,120 @@ function shuffled(list,seed){
   }
   return out;
 }
+/* ================= Battle typing: any keyboard =================
+   Battles show no keyboard information and no warning popup:
+   a student may type romaji with a Japanese hiragana keyboard
+   (romaji IME composition, or kana flick), an English keyboard
+   or a Polish keyboard (ą ć ę ł ń ó ś ź ż) and it just works.
+   The race keeps its pre-join keyboard check and its warning.
+   How: in a battle the hidden input is a raw buffer that is
+   never reset while typing (resetting it would break IME
+   composition). Each input event converts the whole buffer to
+   romaji (kana -> romaji, diacritics/fullwidth -> plain
+   letters) and feeds only the new letters to the same typing
+   engine as the race; if the buffer changes backwards (IME
+   converting k -> か, dakuten か -> が, backspace) the
+   divergent letters are rolled back first. */
+let bRawPrev="", bRawFed="";
+function resetBattleTyping(){
+  bRawPrev=""; bRawFed="";
+  const el=$("typeInput"); if(el) el.value="";
+  $("kbWarn").classList.add("hidden");
+}
+const KANA_ROMAJI={};
+("あ:a い:i う:u え:e お:o か:ka き:ki く:ku け:ke こ:ko "+
+ "さ:sa し:shi す:su せ:se そ:so た:ta ち:chi つ:tsu て:te と:to "+
+ "な:na に:ni ぬ:nu ね:ne の:no は:ha ひ:hi ふ:fu へ:he ほ:ho "+
+ "ま:ma み:mi む:mu め:me も:mo や:ya ゆ:yu よ:yo "+
+ "ら:ra り:ri る:ru れ:re ろ:ro わ:wa を:wo ん:n "+
+ "が:ga ぎ:gi ぐ:gu げ:ge ご:go ざ:za じ:ji ず:zu ぜ:ze ぞ:zo "+
+ "だ:da ぢ:ji づ:zu で:de ど:do ば:ba び:bi ぶ:bu べ:be ぼ:bo "+
+ "ぱ:pa ぴ:pi ぷ:pu ぺ:pe ぽ:po ゔ:vu ゐ:wi ゑ:we ゎ:wa ゕ:ka ゖ:ke "+
+ "ぁ:a ぃ:i ぅ:u ぇ:e ぉ:o ゃ:ya ゅ:yu ょ:yo")
+ .split(" ").forEach(p=>{ const [k,v]=p.split(":"); KANA_ROMAJI[k]=v; });
+function battleNormalizeLetter(ch){
+  if(ch==="-") return "-";
+  let c=ch.toLowerCase();
+  const code=c.charCodeAt(0);
+  if(code>=0xff41&&code<=0xff5a) /* fullwidth ａ-ｚ */
+    c=String.fromCharCode(code-0xff41+97);
+  const special={"ł":"l","đ":"d","ø":"o","æ":"ae","ß":"ss","œ":"oe"};
+  if(special[c]) return special[c];
+  c=c.normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return /^[a-z]+$/.test(c)?c:"";
+}
+function battleSyllableAt(s,i){
+  if(i>=s.length) return null;
+  const base=KANA_ROMAJI[s[i]];
+  if(!base) return null;
+  const small=s[i+1];
+  if(small&&"ゃゅょ".includes(small)){
+    const stem=base.replace(/i$/,"");
+    const y="ゃゅょ".indexOf(small);
+    const tail=/(sh|ch|j)$/.test(stem)?"auo"[y]:["ya","yu","yo"][y];
+    return {romaji:stem+tail,len:2};
+  }
+  if(small&&"ぁぃぅぇぉ".includes(small)){
+    const stem=s[i]==="う"?"w":base.replace(/[aiueo]$/,"");
+    return {romaji:stem+"aiueo"["ぁぃぅぇぉ".indexOf(small)],len:2};
+  }
+  return {romaji:base,len:1};
+}
+function battleTextToRomaji(raw){
+  /* katakana -> hiragana, then kana syllable by syllable */
+  const s=String(raw||"").replace(/[\u30a1-\u30f6]/g,
+    c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+  let out="";
+  for(let i=0;i<s.length;i++){
+    const ch=s[i];
+    if(ch==="っ"){
+      /* doubled consonant; pending (nothing yet) at the end */
+      const next=battleSyllableAt(s,i+1);
+      const nextLetter=next?null:battleNormalizeLetter(s[i+1]||"");
+      const nr=next?next.romaji:(nextLetter||"");
+      if(nr.startsWith("ch")) out+="t";
+      else if(/^[bcdfghjklmnpqrstvwxyz]/.test(nr)) out+=nr[0];
+      continue;
+    }
+    if(ch==="ー"){
+      /* long vowel repeats the previous vowel (ぷーる = puuru) */
+      let v="-";
+      for(let j=out.length-1;j>=0;j--)
+        if("aiueo".includes(out[j])){ v=out[j]; break; }
+      out+=v; continue;
+    }
+    const syl=battleSyllableAt(s,i);
+    if(syl){ out+=syl.romaji; i+=syl.len-1; continue; }
+    const letter=battleNormalizeLetter(ch);
+    if(letter) out+=letter;
+    /* anything else (space, kanji, punctuation) is ignored */
+  }
+  return out;
+}
+function battleInput(e){
+  $("kbWarn").classList.add("hidden");
+  if(state.mode!=="student"&&state.mode!=="cpu"&&!state.teacherPlaying){
+    resetBattleTyping(); return;
+  }
+  if(!$("leaveConfirm").classList.contains("hidden")){
+    e.target.value=bRawPrev; return;
+  }
+  const raw=e.target.value;
+  const romaji=battleTextToRomaji(raw);
+  let cp=0;
+  while(cp<bRawFed.length&&cp<romaji.length&&bRawFed[cp]===romaji[cp]) cp++;
+  window.__composingInput=!!e.isComposing;
+  /* roll back letters the buffer no longer says (IME conversion,
+     dakuten, backspace); only letters still in the typed answer */
+  for(let i=bRawFed.length-1;i>=cp;i--)
+    if(state.typed&&state.typed.endsWith(bRawFed[i]))
+      handleKey("Backspace");
+  for(const ch of romaji.slice(cp)) handleKey(ch);
+  window.__composingInput=false;
+  bRawFed=romaji; bRawPrev=raw;
+  /* the buffer value is left as-is: resetting it would break
+     Japanese IME composition and kana input */
+}
 function setupRaceLocal(resumeQIndex){
   const sequential = state.room.order==="sequential";
   if(state.room.questionsJson){
@@ -4455,6 +4573,7 @@ function setupRaceLocal(resumeQIndex){
   state.totalChars = state.questions.reduce((s,q)=>s+q[1].length,0) || 1;
   state.qIndex = Math.min(resumeQIndex||0, state.questions.length);
   state.typed = "";
+  if(state.battle) resetBattleTyping();
   state.correctChars = state.questions.slice(0,state.qIndex)
     .reduce((s,q)=>s+q[1].length,0);
   state.mistakes = 0;
@@ -4546,6 +4665,32 @@ document.addEventListener("keydown", e=>{
   if(!$("leaveConfirm").classList.contains("hidden")) return;
   if(state.mode!=="student" && state.mode!=="cpu" && !state.teacherPlaying) return;
   if(e.metaKey||e.ctrlKey||e.altKey) return;
+  if(state.battle){
+    /* battle: no keyboard warning, any keyboard layout works */
+    $("kbWarn").classList.add("hidden");
+    if(document.activeElement===$("typeInput")){
+      /* focused: the input event feeds every keyboard (Japanese
+         IME/kana, English, Polish) through battleInput; only
+         block Space, which converts kana to kanji in a Japanese
+         IME, and Backspace on an empty buffer (letters fed
+         while unfocused are not in the buffer) */
+      if(e.key===" "||e.key==="Spacebar") e.preventDefault();
+      else if(e.key==="Backspace"&&!$("typeInput").value){
+        e.preventDefault(); handleKey("Backspace");
+      }
+      return;
+    }
+    /* not focused (hardware keyboard after tapping the arena):
+       feed the key directly, Polish/fullwidth letters included */
+    const bkey=e.key==="Backspace"?"Backspace"
+      :e.key.length===1?battleNormalizeLetter(e.key):"";
+    if(bkey==="Backspace"||/^[a-z-]$/.test(bkey)){
+      e.preventDefault();
+      handleKey(bkey);
+      resetBattleTyping();
+    }
+    return;
+  }
   const key = e.key.length===1 ? e.key.toLowerCase() : e.key;
   if(key==="Backspace" || /^[a-z-]$/.test(key)){
     e.preventDefault();
@@ -4555,6 +4700,11 @@ document.addEventListener("keydown", e=>{
   }
 });
 $("qCard").addEventListener("click", ()=> $("typeInput").focus());
+/* in a battle, tapping the arena also brings the keyboard back */
+["battleArena","teamArena"].forEach(id=>$(id).addEventListener("click", ()=>{
+  if(state.battle&&!state.battle.over&&!battleSpectating()&&
+     racePhase()!=="lobby") $("typeInput").focus();
+}));
 /* Japanese romaji IME shows underlined letters (KKKKK) before
    converting to kana: that is composition, not an English keyboard.
    Composition = warning, never OK. */
@@ -4579,6 +4729,7 @@ $("kbCheckInput").addEventListener("compositionend", e=>{
   kbComposing=false; kbCheckUpdate(e);
 });
 $("typeInput").addEventListener("input", e=>{
+  if(state.battle){ battleInput(e); return; }
   if(!$("leaveConfirm").classList.contains("hidden")){
     e.target.value=state.typed; return;
   }
