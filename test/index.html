@@ -9,6 +9,29 @@
 <meta name="apple-mobile-web-app-title" content="ローマ字アリーナ">
 <meta name="theme-color" content="#0793ff">
 <title>ローマ字アリーナ</title>
+<script>
+/* Pick the language before anything is painted: Japanese -> JA,
+   Polish -> PL, anything else -> EN (same rule as detectLang below).
+   The static markup is written in Japanese, so for PL/EN the text
+   stays hidden (.lang-pending) until the early i18n script at the
+   end of <body> has translated it — the page then opens directly
+   in the browser's language, with no Japanese flash on refresh.
+   For JA nothing is hidden: it shows immediately as-is. */
+(function(){
+  var code=String((navigator.languages&&navigator.languages[0])||
+    navigator.language||"").toLowerCase();
+  var lang=code.indexOf("ja")===0?"ja":
+    (code.indexOf("pl")===0?"pl":"en");
+  document.documentElement.lang=lang;
+  if(lang!=="ja"){
+    document.documentElement.classList.add("lang-pending");
+    /* safety net: never leave the page hidden if a script fails */
+    setTimeout(function(){
+      document.documentElement.classList.remove("lang-pending");
+    },4000);
+  }
+})();
+</script>
 <style>
   :root{
     --sky:#dff3ff; --sky2:#fff7e0; --ink:#17324f; --muted:#5b7a99;
@@ -17,6 +40,9 @@
     --shadow:0 10px 30px rgba(23,50,79,.14);
   }
   *{box-sizing:border-box}
+  /* PL/EN: keep the (Japanese) static text hidden until the early
+     i18n script has translated it, so it never flashes on load */
+  html.lang-pending .wrap{visibility:hidden}
   html,body{margin:0;padding:0}
   body{
     font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",
@@ -1956,25 +1982,12 @@
     <button class="ghostbtn" id="qrCloseBtn" type="button" style="margin-top:14px">✕</button>
   </div>
 </div>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script>
-/* ============================================================
-   ★ Firebase の設定 ★
-   Firebase コンソールで表示される firebaseConfig をここに貼ってください。
-   （README.md の手順を参照）
-   ============================================================ */
-const firebaseConfig = {
-  apiKey: "AIzaSyBGB1V2hlPMPTGuu4ZWJR9Lx583HO3S8YA",
-  authDomain: "romaji-race.firebaseapp.com",
-  databaseURL: "https://romaji-race-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "romaji-race",
-  storageBucket: "romaji-race.firebasestorage.app",
-  messagingSenderId: "524428184687",
-  appId: "1:524428184687:web:345cf90a4c56f2763e119a"
-};
-
+/* i18n runs here — right after the markup and BEFORE the Firebase
+   scripts below load — so the static text is translated before the
+   browser paints it. The page opens directly in the browser's
+   language (ja/pl/en) instead of flashing Japanese first. The main
+   script below reuses I18N / lang / t from here. */
 /* ================= i18n ================= */
 const I18N = {
   ja: {
@@ -2345,8 +2358,38 @@ function detectLang(){
 }
 const lang = detectLang();
 const t = k => (I18N[lang] && I18N[lang][k]) || I18N.ja[k] || k;
+document.documentElement.lang = lang;
+document.title = t("title");
+document.querySelectorAll("[data-i18n]").forEach(el => {
+  el.textContent = t(el.dataset.i18n);
+});
+document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+  el.placeholder = t(el.dataset.i18nPlaceholder);
+});
+document.documentElement.classList.remove("lang-pending");
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+/* ============================================================
+   ★ Firebase の設定 ★
+   Firebase コンソールで表示される firebaseConfig をここに貼ってください。
+   （README.md の手順を参照）
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBGB1V2hlPMPTGuu4ZWJR9Lx583HO3S8YA",
+  authDomain: "romaji-race.firebaseapp.com",
+  databaseURL: "https://romaji-race-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "romaji-race",
+  storageBucket: "romaji-race.firebasestorage.app",
+  messagingSenderId: "524428184687",
+  appId: "1:524428184687:web:345cf90a4c56f2763e119a"
+};
+
 function applyLang(){
   document.documentElement.lang = lang;
+  document.documentElement.classList.remove("lang-pending");
   document.title = t("title");
   document.querySelectorAll("[data-i18n]").forEach(el => {
     el.textContent = t(el.dataset.i18n);
