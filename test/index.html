@@ -1191,7 +1191,21 @@
     background:#f4fbff;border-radius:20px;padding:14px}
   .avatarpicker-title{font-size:18px;font-weight:900}
   .avatarpicker-note{margin:4px 0 12px}
-  .avatargrid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  /* the grid scrolls inside its own box, so the whole account
+     window always fits the screen (phone and iPad, portrait and
+     landscape) however many avatars are added later */
+  .avatargrid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;
+    max-height:min(44dvh,360px);overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;padding:4px 8px 8px 4px;
+    scrollbar-width:thin;scrollbar-color:#9fd0f5 transparent}
+  .avatargrid::-webkit-scrollbar{width:8px}
+  .avatargrid::-webkit-scrollbar-thumb{background:#9fd0f5;
+    border-radius:999px}
+  .avatargrid::-webkit-scrollbar-track{background:transparent}
+  /* chosen avatar shown next to the "logged in as" text */
+  .loggedavatar{width:36px;height:36px;flex:none;border-radius:50%;
+    object-fit:cover;border:2px solid #ffffff;
+    box-shadow:0 3px 10px rgba(7,87,232,.3)}
   .avatarchoice{position:relative;aspect-ratio:1;border-radius:50%;
     border:3px solid #ffffff;padding:0;background:#ffffff;cursor:pointer;
     box-shadow:0 4px 12px rgba(7,87,232,.18)}
@@ -1207,7 +1221,9 @@
   #avatarMsg{min-height:20px;margin-top:8px;font-weight:700}
   .accountcard{background:#ffffff;border:3px solid #ffffff;color:var(--ink);
     border-radius:26px;box-shadow:0 24px 60px rgba(7,60,120,.45);
-    width:min(560px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;
+    width:min(560px,100%);max-height:calc(100vh - 28px);
+    max-height:calc(100dvh - 28px);overflow-y:auto;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
     padding:20px;text-align:left;position:relative}
   .accountcard h2{margin:0 44px 4px 0;font-size:24px}
   .accountclose{position:absolute;top:12px;right:12px;width:40px;height:40px;
@@ -2630,6 +2646,23 @@ function renderAccountAvatar(){
     }else{ img.removeAttribute("src"); img.classList.add("hidden"); }
   }
   if(icon) icon.classList.toggle("hidden",!!src);
+  renderLoggedChipAvatar(src);
+}
+/* The chosen avatar also sits next to the "logged in as" text in
+   the account window (replacing the 🧑‍🏫 there) and updates the
+   moment a different avatar is picked. */
+function renderLoggedChipAvatar(src){
+  const status=$("teacherLoginStatus");
+  if(!status) return;
+  const old=status.querySelector(".loggedavatar");
+  if(old) old.remove();
+  if(!src) return;
+  const first=status.firstChild;
+  if(first&&first.nodeType===3)
+    first.textContent=first.textContent.replace(/^🧑‍🏫\s*/u,"");
+  const img=document.createElement("img");
+  img.className="loggedavatar"; img.src=src; img.alt="";
+  status.prepend(img);
 }
 function chooseAccountAvatar(id){
   if(!validAccountAvatar(id)||!fb.user||fb.user.isAnonymous) return;
@@ -5952,6 +5985,7 @@ function renderTeacherLogin(){
     const id=(fb.user.email||"").replace("@romaji-race.local","")||fb.user.displayName||"";
     status.innerHTML=esc(t("loggedInAs")).replace("{email}","<b>"+esc(id)+"</b>");
     status.className="loggedchip";
+    renderLoggedChipAvatar(accountAvatarSrc(accountAvatarId));
   }else{
     status.textContent=t("notLoggedIn");
     status.className="small";
