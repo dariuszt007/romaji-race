@@ -3624,13 +3624,15 @@ function renderRoomHead(){
     : r.status==="finished" ? t("statusFinished") : t("statusLobby");
   const live = r.status==="racing"||r.status==="countdown";
   const doneRace = r.status==="finished";
+  /* the "joined x / y" chip is only for logged-in accounts;
+     guests (anonymous student sessions) never see it */
+  const loggedIn = !!teacherLoginId();
   $("roomCard").classList.toggle("compact", live||doneRace);
   document.body.classList.toggle("in-lobby", !live && !doneRace);
   if(state.battle){
     $("roomStats").innerHTML =
-      `<span class="chip">⚔️ <b>${t("battle")}</b></span>`+
       `<span class="chip">${t("countLabel")}: <b>${r.count||10}</b></span>`+
-      `<span class="chip">${t("joined")}: <b>${n} / ${maxPlayers()}</b></span>`+
+      (loggedIn?`<span class="chip">${t("joined")}: <b>${n} / ${maxPlayers()}</b></span>`:"")+
       `<span class="chip"><b>${statusText}</b></span>`+
       (state.myId?`<span class="chip">${charImgHtml(state.battle.myChar,"charmini")} <b>${esc(battleMyName())}</b></span>`
         :battleSpectating()?`<span class="chip"><b>${esc(battleMyName())}</b> · ${t("spectating")}</span>`:"")+
@@ -3643,7 +3645,7 @@ function renderRoomHead(){
       (state.myId?`<span class="chip">${carFor(state.myId)} <b>${esc(state.myNickname||"")}</b></span>`:"");
   } else {
     $("roomStats").innerHTML =
-      `<span class="chip">${t("joined")}: <b>${n} / ${maxPlayers()}</b></span>`+
+      (loggedIn?`<span class="chip">${t("joined")}: <b>${n} / ${maxPlayers()}</b></span>`:"")+
       `<span class="chip">${t("levelLabel")}: <b>${$("rSetSelect").value==="-2"&&Number($("rLevel").value)===0?t("levelAll"):(r.level||"-")}</b></span>`+
       `<span class="chip">${t("countLabel")}: <b>${r.count||"-"}</b></span>`+
       `<span class="chip"><b>${statusText}</b></span>`+
@@ -7180,6 +7182,10 @@ async function initFirebase(){
       /* avatar + XP from the account, live from now on */
     renderTeacherLogin();
     updateCustomInfo();
+    /* login/logout while already in a room: the "joined" chip
+       shows only for logged-in accounts (renderAll no-ops when
+       the race/battle view is hidden) */
+    renderAll();
   });
   fb.fns.onValue(fb.fns.ref(fb.db,".info/serverTimeOffset"), snap=>{
     state.serverOffset=snap.val()||0;
