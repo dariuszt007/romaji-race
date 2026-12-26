@@ -3477,6 +3477,16 @@ const serverNow = () => Date.now() + state.serverOffset;
 function show(view){
   for(const v of ["viewHome","viewTeacherSetup","viewStudentJoin","viewBattleSetup","viewQuestionEditor","viewRace"])
     $(v).classList.toggle("hidden", v!==view);
+  /* Guest race join never remembers the race code or nickname:
+     both fields start empty every time the screen opens, and
+     any values saved by an older version are cleared. (A code
+     arriving in a scanned QR link is filled in after this, in
+     init — that is the scan speaking, not a remembered value.) */
+  if(view==="viewStudentJoin"){
+    $("sCode").value=""; $("sNickname").value="";
+    localStorage.removeItem("romajiRaceCode");
+    localStorage.removeItem("romajiRaceNickname");
+  }
   /* colorful character background on the home screen only;
      every other screen keeps the plain original background */
   document.body.classList.toggle("home-bg", view==="viewHome");
@@ -7092,9 +7102,11 @@ $("battleStartBtn").addEventListener("click",()=>{
   if(!nickname||/[<>&"']/.test(nickname)){
     msg("battleSetupMsg","⚠️ "+t("enterNickname"),"warn"); return;
   }
-  /* a logged-in teacher's ID is not the saved student nickname */
+  /* a logged-in teacher's ID is not the saved student nickname;
+     the battle nickname has its own key, so it never prefills
+     the guest race join screen */
   if(nickname!==teacherLoginId())
-    localStorage.setItem("romajiRaceNickname",nickname);
+    localStorage.setItem("romajiBattleNickname",nickname);
   msg("battleSetupMsg","","ok");
   if(battleOpp==="cpu") startCpuBattle(nickname);
   else if(battleOpp==="host") startHostBattle(nickname,false);
@@ -7446,7 +7458,7 @@ $("teacherLogoutBtn").addEventListener("click",async ()=>{
     clearLocalSets();
     loadPublicSets();
     /* battle nickname back to the one saved on this device */
-    $("bNickname").value=(localStorage.getItem("romajiRaceNickname")||"")
+    $("bNickname").value=(localStorage.getItem("romajiBattleNickname")||"")
       .replace(/\s+/g,"").slice(0,10);
     renderTeacherLogin();
   }catch(e){ fbError(e,"teacherLoginMsg"); }
@@ -7902,8 +7914,10 @@ $("joinBtn").addEventListener("click", async ()=>{
     state.mode="student"; state.myId=claimedSlot;
     state.myNickname=nickname; state.roomCode=code;
     lastRaceKey="";
-    localStorage.setItem("romajiRaceCode",code);
-    localStorage.setItem("romajiRaceNickname",nickname);
+    /* do not remember the race code or nickname for next time */
+    localStorage.removeItem("romajiRaceCode");
+    localStorage.removeItem("romajiRaceNickname");
+    $("sCode").value=""; $("sNickname").value="";
     msg("studentJoinMsg","","ok");
     listenRoom(); enterRaceView();
   }catch(e){ fbError(e,"studentJoinMsg"); }
@@ -7973,11 +7987,13 @@ $("homeTitle").addEventListener("click", headerHome);
 (function init(){
   const params=new URLSearchParams(location.search);
   const roomParam=(params.get("room")||"").replace(/[^0-9]/g,"").slice(0,6);
-  const savedCode=(localStorage.getItem("romajiRaceCode")||"").replace(/[^0-9]/g,"").slice(0,6);
-  const savedNickname=localStorage.getItem("romajiRaceNickname");
-  if(roomParam) $("sCode").value=roomParam;
-  else if(savedCode.length===6) $("sCode").value=savedCode;
-  if(savedNickname) $("sNickname").value=savedNickname;
+  /* guest race join fields are never prefilled from storage;
+     clear values an older version saved. Only the battle
+     nickname is remembered, under its own key. */
+  localStorage.removeItem("romajiRaceCode");
+  localStorage.removeItem("romajiRaceNickname");
+  $("sCode").value=""; $("sNickname").value="";
+  const savedNickname=localStorage.getItem("romajiBattleNickname");
   if(savedNickname) $("bNickname").value=savedNickname.replace(/\s+/g,"").slice(0,10);
   $("bLevel").value="0";
   $("bOrder").value=savedBattleOrder();
@@ -8015,7 +8031,12 @@ $("homeTitle").addEventListener("click", headerHome);
     prefillBattleNickname();
     show("viewBattleSetup"); renderBattleSetup();
     scheduleTakenFetch();
-  } else if(roomParam) show("viewStudentJoin");
+  } else if(roomParam){
+    /* scanned QR: show() empties the fields, then the code from
+       the link itself is filled in; the nickname stays empty */
+    show("viewStudentJoin");
+    $("sCode").value=roomParam;
+  }
 })();
 </script>
 </body>
