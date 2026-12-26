@@ -1378,7 +1378,7 @@
       <div class="mode" id="modeBattle" role="button" tabindex="0">
         <div class="ico">⚔️</div>
         <h2 data-i18n="battle">たたかい</h2>
-        <p data-i18n="battleDesc">キャラクターで バトル！</p>
+        <p id="modeBattleDesc" data-i18n="battleDesc">キャラクターで バトル！</p>
       </div>
     </div>
   </section>
@@ -3501,7 +3501,20 @@ function show(view){
 }
 document.querySelectorAll("[data-back]").forEach(b =>
   b.addEventListener("click", () => show("viewHome")));
-$("modeBattle").addEventListener("click", () => { if(battleOpp==="join") battleOpp="cpu"; battleJoinViaQr=false; prefillBattleNickname(); show("viewBattleSetup"); renderBattleSetup(); scheduleTakenFetch(); });
+$("modeBattle").addEventListener("click", async () => {
+  /* wait for the saved sign-in, so a logged-in person who taps
+     Battle right after opening the page is not treated as a guest */
+  try{ await initFirebase(); }catch(e){}
+  battleJoinViaQr=false;
+  if(!teacherLoginId()){
+    /* guest: join only (QR code or typed code), like the guest
+       race — no creating a battle and no battle vs computer.
+       The code field starts empty, never remembered. */
+    battleOpp="join"; $("bCode").value="";
+  }else if(battleOpp==="join") battleOpp="cpu";
+  prefillBattleNickname(); show("viewBattleSetup");
+  renderBattleSetup(); scheduleTakenFetch();
+});
 
 const msgTimers={};
 function msg(elId, text, kind, autoHideMs){
@@ -6549,6 +6562,12 @@ function updateBattleNote(){
 }
 function renderBattleSetup(){
   const pick=$("bCharPick"); if(!pick) return;
+  /* guest (not logged in): join only — the opponent choice
+     (computer / create 1v1 / create team) and the question
+     settings never show; nickname, character, code (unless it
+     came from a QR link) and team choice stay, as for a
+     joining student. Logged in: everything as before. */
+  if(fb.authKnown&&!teacherLoginId()) battleOpp="join";
   const myBase=battleCharByGroup[battleGroup];
   /* rebuild the one-row strip only when the group or language
      (button labels) changes, keeping the scroll place */
@@ -6679,7 +6698,10 @@ function renderBattleSetup(){
 }
 document.querySelectorAll("[data-opp]").forEach(btn=>
   btn.addEventListener("click",()=>{
-    battleOpp=btn.dataset.opp; renderBattleSetup();
+    /* guests can only join a battle, never pick an opponent */
+    if(fb.authKnown&&!teacherLoginId()) battleOpp="join";
+    else battleOpp=btn.dataset.opp;
+    renderBattleSetup();
     scheduleTakenFetch();
   }));
 document.querySelectorAll("[data-teamchoice]").forEach(btn=>
@@ -7092,7 +7114,16 @@ async function startGuestBattle(nickname){
     listenRoom(); enterRaceView();
   }catch(e){ fbError(e,"battleSetupMsg"); }
 }
-$("battleStartBtn").addEventListener("click",()=>{
+$("battleStartBtn").addEventListener("click",async ()=>{
+  /* guests can only join a battle (QR/code) — never create one
+     and never fight the computer, like the guest race join */
+  try{ await initFirebase(); }catch(e){}
+  if(!teacherLoginId()){
+    battleOpp="join";
+    if(!$("bCode").value.replace(/[^0-9]/g,""))
+      battleJoinViaQr=false;
+    renderBattleSetup();
+  }
   /* the stored nickname must stay within 12 characters (the
      player-record limit); battleFullNick adds the character
      code only when it still fits, so a 12-character teacher ID
@@ -7258,11 +7289,22 @@ function renderTeacherLogin(){
   if(!status) return;
   const teacher=fb.user&&!fb.user.isAnonymous;
   /* Race panel: logged in = create a race (unchanged);
-     guest = join only, like the old pre-battle student screen */
+     guest = join only, like the old pre-battle student screen.
+     Battle panel the same: logged in = computer / create 1v1 /
+     create team (unchanged); guest = join only (QR/code). */
   if(fb.authKnown){
     $("modeTeacherDesc").textContent=t(teacher?"teacherDesc":"studentJoin");
+    $("modeBattleDesc").textContent=t(teacher?"battleDesc":"oppJoin");
     if(!teacher&&!$("viewTeacherSetup").classList.contains("hidden"))
       show("viewStudentJoin");
+    if(!teacher&&typeof renderBattleSetup==="function"&&
+       !$("viewBattleSetup").classList.contains("hidden")&&
+       battleOpp!=="join"){
+      battleOpp="join";
+      if(!$("bCode").value.replace(/[^0-9]/g,""))
+        battleJoinViaQr=false;
+      renderBattleSetup(); scheduleTakenFetch();
+    }
   }
   prefillBattleNickname();
   const acctBtn=$("accountBtn");
