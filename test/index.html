@@ -1373,7 +1373,7 @@
       <div class="mode" id="modeTeacher" role="button" tabindex="0">
         <div class="ico">🏁</div>
         <h2 data-i18n="teacher">レース</h2>
-        <p data-i18n="teacherDesc">レースを つくる</p>
+        <p id="modeTeacherDesc" data-i18n="teacherDesc">レースを つくる</p>
       </div>
       <div class="mode" id="modeBattle" role="button" tabindex="0">
         <div class="ico">⚔️</div>
@@ -4330,7 +4330,11 @@ function openEditor(returnView){
   renderEditor();
   show("viewQuestionEditor");
 }
-$("editQuestionsSetupBtn").addEventListener("click",()=>openEditor("viewTeacherSetup"));
+$("editQuestionsSetupBtn").addEventListener("click",async ()=>{
+  try{ await initFirebase(); }catch(e){}
+  if(!teacherLoginId()){ show("viewStudentJoin"); return; }
+  openEditor("viewTeacherSetup");
+});
 $("editQuestionsRoomBtn").addEventListener("click",()=>openEditor("viewRace"));
 let setChosenByUser=false;
 function updateCustomInfo(){
@@ -7120,8 +7124,17 @@ $("battleAgainBtn").addEventListener("click",battleRematch);
 $("teamAgainBtn").addEventListener("click",battleRematch);
 
 /* ================= Firebase ================= */
-const fb={app:null,auth:null,db:null,uid:null,user:null,fns:null,authFns:null,unsub:null};
-async function initFirebase(){
+const fb={app:null,auth:null,db:null,uid:null,user:null,fns:null,authFns:null,unsub:null,authKnown:false};
+/* Cache the init promise: fb.db is set before the saved sign-in
+   is restored, so a second caller must wait for the same init
+   instead of reading a not-yet-known login state. */
+let fbInitPromise=null;
+function initFirebase(){
+  if(!fbInitPromise)
+    fbInitPromise=initFirebaseOnce().catch(e=>{ fbInitPromise=null; throw e; });
+  return fbInitPromise;
+}
+async function initFirebaseOnce(){
   if(fb.db) return true;
   if(!firebaseReady()) return false;
   if(!window.firebase || !window.firebase.database)
@@ -7167,10 +7180,11 @@ async function initFirebase(){
     const cred=await fb.authFns.signInAnonymously(fb.auth);
     fb.user=cred.user;
   }
+  fb.authKnown=true;
   fb.uid=fb.user.uid;
   if(fb.user&&!fb.user.isAnonymous) loadSetsFromFirebase();
   fb.authFns.onAuthStateChanged(fb.auth,user=>{
-    fb.user=user; fb.uid=user?user.uid:null;
+    fb.user=user; fb.uid=user?user.uid:null; fb.authKnown=true;
     /* Logged out (anonymous): never keep a teacher's private sets
        on this device, even if an older version left them behind. */
     if(user&&user.isAnonymous){
@@ -7231,6 +7245,13 @@ function renderTeacherLogin(){
   const status=$("teacherLoginStatus");
   if(!status) return;
   const teacher=fb.user&&!fb.user.isAnonymous;
+  /* Race panel: logged in = create a race (unchanged);
+     guest = join only, like the old pre-battle student screen */
+  if(fb.authKnown){
+    $("modeTeacherDesc").textContent=t(teacher?"teacherDesc":"studentJoin");
+    if(!teacher&&!$("viewTeacherSetup").classList.contains("hidden"))
+      show("viewStudentJoin");
+  }
   prefillBattleNickname();
   const acctBtn=$("accountBtn");
   acctBtn.classList.toggle("logged",!!teacher);
@@ -7503,6 +7524,9 @@ function enterRaceView(){
 
 /* ---- teacher ---- */
 $("createRoomBtn").addEventListener("click", async ()=>{
+  /* guests can only join a race, never create one */
+  try{ await initFirebase(); }catch(e){}
+  if(!teacherLoginId()){ show("viewStudentJoin"); return; }
   const source=$("tSource").value;
   const randomSet=$("tSetSelect").value==="-2";
   const chosenSet=selectedSetFor(source,Number($("tLevel").value));
@@ -7560,6 +7584,10 @@ async function resumeTeacherRoom(){
   }catch(e){ return false; }
 }
 $("modeTeacher").addEventListener("click", async ()=>{
+  /* wait for the saved sign-in, so a logged-in person who taps
+     Race right after opening the page is not treated as a guest */
+  try{ await initFirebase(); }catch(e){}
+  if(!teacherLoginId()){ show("viewStudentJoin"); return; }
   if(await resumeTeacherRoom()) return;
   show("viewTeacherSetup");
 });
