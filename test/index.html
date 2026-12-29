@@ -1307,6 +1307,11 @@
   .progbadge .bname{font-size:11px;font-weight:800;color:#7a5a1e;
     display:block;overflow-wrap:anywhere}
   .progbadge.locked{opacity:.45;filter:grayscale(1)}
+  /* extreme badges: their own dark shelf, apart from the rest */
+  .progbadgestitle.extreme{color:#b71c1c}
+  .progbadge.extreme{background:#2b1114;border-color:#e53935}
+  .progbadge.extreme .bname{color:#ffcdd2}
+  .progbadge.extreme.locked{opacity:.55}
   .proghow{margin-top:12px}
   #progMsg{min-height:20px;margin-top:6px;font-weight:700}
   /* "+XP" toast after a finished game */
@@ -1444,6 +1449,7 @@
         <option value="weak" data-i18n="cpuWeak">よわい</option>
         <option value="normal" selected data-i18n="cpuNormal">ふつう</option>
         <option value="strong" data-i18n="cpuStrong">つよい</option>
+        <option value="extreme" data-i18n="cpuExtreme">💀 エクストリーム</option>
       </select>
       <div class="small" style="margin-top:6px" data-i18n="cpuAdapt"></div>
     </div>
@@ -2025,8 +2031,8 @@ const I18N = {
     charTakenChooseAnother:"べつの キャラに する",
     opponent:"あいて", oppCpu:"コンピューターと たたかう", oppHost:"1たい1の へやを つくる",
     oppJoin:"たたかいに はいる（コード）", cpuStrength:"コンピュータの つよさ",
-    cpuWeak:"よわい（XP 50%）", cpuNormal:"ふつう（XP 100%）", cpuStrong:"つよい（XP 150%）",
-    cpuAdapt:"🤖 コンピュータは あなたの はやさに あわせて つよく／よわく なるよ。かちすぎると つよく、まけると よわくなる！",
+    cpuWeak:"よわい（XP 50%）", cpuNormal:"ふつう（XP 100%）", cpuStrong:"つよい（XP 150%）", cpuExtreme:"💀 エクストリーム（XP 200%）",
+    cpuAdapt:"🤖 コンピュータは あなたの はやさに あわせて つよく／よわく なるよ。かちすぎると つよく、まけると よわくなる！💀 エクストリームは すごく はやくて、ミスも ほとんど ないよ！",
     progCpu:"🤖 コンピュータ Lv{n}（あなたに あわせて つよくなるよ）",
     battleNote:"{n}もん。もんだいを とくと こうげき！ ミスなし・はやいと ダメージ アップ。HPが 0に なったら まけだよ。",
     battleStart:"⚔️ スタート", createBattleRoom:"⚔️ へやを つくる",
@@ -2096,13 +2102,14 @@ const I18N = {
     chooseAvatar:"🎨 あなたのアバターを えらんでね", avatarLabel:"アバター", avatarSaved:"✅ アバターを アカウントに ほぞんしました", avatarSaveError:"⚠️ アカウントに ほぞんできませんでした。この デバイスには ほぞんされています。もういちど えらんで ためしてね。",
     progTitle:"⭐ あなたの レベル", progLevel:"レベル {n}", progNext:"レベル{n}まで あと {xp} XP", progMax:"さいこう レベル！👑",
     statGames:"ゲーム", statWins:"かった回数", statCorrect:"せいかい", statStreak:"さいこう れんぞく", statRaces:"レース", statBattles:"たたかい",
-    progBadges:"🏅 バッジ", progHow:"XPは レースと たたかいで せいかいした ときだけ。むずかしい レベル・ミスなし・はやいと おおく もらえるよ。コンピュータは よわい 50%・ふつう 100%・つよい 150% XP。まいにち あそぶと れんぞく ボーナス +10%ずつ（さいだい +50%）。おなじ セットを おなじ日に くりかえすと XPは すくなくなるよ。XPは ゲームが おわったときに もらえるよ。コンピュータの つよさは あなたの はやさに あわせて かわるよ。",
+    progBadges:"🏅 バッジ", progHow:"XPは レースと たたかいで せいかいした ときだけ。むずかしい レベル・ミスなし・はやいと おおく もらえるよ。コンピュータは よわい 50%・ふつう 100%・つよい 150%・エクストリーム 200% XP。まいにち あそぶと れんぞく ボーナス +10%ずつ（さいだい +50%）。おなじ セットを おなじ日に くりかえすと XPは すくなくなるよ。XPは ゲームが おわったときに もらえるよ。コンピュータの つよさは あなたの はやさに あわせて かわるよ。",
     progStreak:"🔥 {n}日 れんぞく（XP +{pct}%）", badgeDays7:"7日 れんぞく", badgeDays14:"14日 れんぞく", badgeDays30:"30日 れんぞく",
     progSaveError:"⚠️ レベルを アカウントに ほぞんできませんでした。この デバイスには ほぞんされています。",
     progLevelUp:"🎉 レベル{n}に なった！", progNewBadge:"あたらしい バッジ！",
     badgeFirst:"はじめての ゲーム", badgeFirstWin:"はじめての しょうり", badgeCorrect100:"せいかい 100", badgeCorrect500:"せいかい 500", badgeCorrect1000:"せいかい 1000",
     badgeStreak10:"ミスなし 10れんぞく", badgeStreak20:"ミスなし 20れんぞく", badgeGames10:"ゲーム 10回", badgeGames50:"ゲーム 50回", badgeWins10:"しょうり 10回",
     badgePerfect:"ミスなし ゲーム", badgeLevel10:"レベル10", badgeLevel25:"レベル25", badgeLevel50:"レベル50",
+    progExtremeBadges:"💀 エクストリーム バッジ", badgeExtreme1:"エクストリームに かった", badgeExtreme5:"エクストリーム 5かい しょうり", badgeExtreme10:"エクストリーム 10かい しょうり", badgeExtremePerfect:"エクストリーム ミスなし しょうり",
     nacTitle:"✅ アカウントを つくったよ！",nacText:"いま メールを ついかしてね。PINを わすれたら、その メールに あたらしい PINを きめる リンクを おくるよ。メールが ないと、わすれた PINは なおせないよ。",nacAdd:"📧 いま メールを ついか",nacLater:"あとで",addMail:"📧 メール追加",confirmPin:"PINで かくにん",invalidEmail:"@の ある メールを いれてね",rememberPin:"この デバイスに PINを おぼえる",forgotPin:"PINを わすれた",recoveryEmailLabel:"PINを わすれたときの メール",forgotSend:"メールを おくる",forgotNote:"メールが とどいたら、リンクを ひらいて あたらしい 6けた PINを パスワードに してね。そのあと IDと あたらしい PINで ログインできるよ。",recoverySave:"メールを ほぞん",recoveryNote:"ほぞんすると、その メールに かくにんメールが とどくよ。リンクを ひらくと、PINを わすれたときに メールで なおせるよ。",recoverySent:"✅ メールを おくったよ。メールボックスを みてね。",recoverySaved:"✅ かくにんメールを おくったよ。リンクを ひらいてね。",teacherIdPlaceholder:"れい：yamada", teacherPinPlaceholder:"PIN",
     teacherIdLabel:"先生ID / 3〜24もじ: A-Z, a-z, 0-9, _ -", teacherPinLabel:"PIN（6けた・すうじだけ）",
     pinLengthLabel:"アカウント作成のときの PINの ながさ", pin4:"4けた PIN", pin6:"6けた PIN",
@@ -2146,8 +2153,8 @@ const I18N = {
     charTakenChooseAnother:"Wybiorę inną",
     opponent:"Przeciwnik", oppCpu:"Walka z komputerem", oppHost:"Utwórz walkę 1 na 1",
     oppJoin:"Dołącz do walki (kod)", cpuStrength:"Siła komputera",
-    cpuWeak:"słaby (XP 50%)", cpuNormal:"średni (XP 100%)", cpuStrong:"silny (XP 150%)",
-    cpuAdapt:"🤖 Komputer dopasowuje się do twojej szybkości: wygrywasz łatwo — robi się silniejszy, przegrywasz — słabszy.",
+    cpuWeak:"słaby (XP 50%)", cpuNormal:"średni (XP 100%)", cpuStrong:"silny (XP 150%)", cpuExtreme:"💀 ekstremalny (XP 200%)",
+    cpuAdapt:"🤖 Komputer dopasowuje się do twojej szybkości: wygrywasz łatwo — robi się silniejszy, przegrywasz — słabszy. 💀 Ekstremalny jest bardzo szybki i prawie nie robi błędów!",
     progCpu:"🤖 Komputer Lv{n} (rośnie razem z tobą)",
     battleNote:"{n} pytań. Rozwiązane pytanie = atak! Bez błędów i szybko = więcej obrażeń. HP 0 = przegrana.",
     battleStart:"⚔️ Start walki", createBattleRoom:"⚔️ Utwórz pokój walki",
@@ -2217,13 +2224,14 @@ const I18N = {
     chooseAvatar:"🎨 Wybierz swój avatar", avatarLabel:"Avatar", avatarSaved:"✅ Avatar zapisany na koncie", avatarSaveError:"⚠️ Nie udało się zapisać avatara na koncie. Na tym urządzeniu jest zapisany — wybierz go jeszcze raz, aby spróbować ponownie.",
     progTitle:"⭐ Twój poziom", progLevel:"Poziom {n}", progNext:"Do poziomu {n}: jeszcze {xp} XP", progMax:"Maksymalny poziom! 👑",
     statGames:"Gry", statWins:"Wygrane", statCorrect:"Poprawne odpowiedzi", statStreak:"Najlepsza seria", statRaces:"Wyścigi", statBattles:"Walki",
-    progBadges:"🏅 Odznaki", progHow:"XP tylko za poprawne odpowiedzi w wyścigu i walce: trudniejszy poziom, brak błędów i szybkość dają więcej. Komputer: słaby 50% XP, średni 100%, silny 150%. Gra każdego dnia daje bonus serii +10% za dzień (maks. +50%). Powtórka tego samego zestawu tego samego dnia daje mniej XP. XP dostajesz po zakończeniu gry. Siła komputera dopasowuje się do twojej szybkości.",
+    progBadges:"🏅 Odznaki", progHow:"XP tylko za poprawne odpowiedzi w wyścigu i walce: trudniejszy poziom, brak błędów i szybkość dają więcej. Komputer: słaby 50% XP, średni 100%, silny 150%, ekstremalny 200%. Gra każdego dnia daje bonus serii +10% za dzień (maks. +50%). Powtórka tego samego zestawu tego samego dnia daje mniej XP. XP dostajesz po zakończeniu gry. Siła komputera dopasowuje się do twojej szybkości.",
     progStreak:"🔥 Seria: {n} dni z rzędu (XP +{pct}%)", badgeDays7:"7 dni z rzędu", badgeDays14:"14 dni z rzędu", badgeDays30:"30 dni z rzędu",
     progSaveError:"⚠️ Nie udało się zapisać poziomu na koncie. Na tym urządzeniu jest zapisany.",
     progLevelUp:"🎉 Poziom {n}!", progNewBadge:"Nowa odznaka!",
     badgeFirst:"Pierwsza gra", badgeFirstWin:"Pierwsza wygrana", badgeCorrect100:"100 poprawnych", badgeCorrect500:"500 poprawnych", badgeCorrect1000:"1000 poprawnych",
     badgeStreak10:"Seria 10 bez błędu", badgeStreak20:"Seria 20 bez błędu", badgeGames10:"10 gier", badgeGames50:"50 gier", badgeWins10:"10 wygranych",
     badgePerfect:"Gra bez błędu", badgeLevel10:"Poziom 10", badgeLevel25:"Poziom 25", badgeLevel50:"Poziom 50",
+    progExtremeBadges:"💀 Odznaki Ekstremalne", badgeExtreme1:"Wygrana z Ekstremalnym", badgeExtreme5:"5 wygranych z Ekstremalnym", badgeExtreme10:"10 wygranych z Ekstremalnym", badgeExtremePerfect:"Ekstremalny bez błędu",
     nacTitle:"✅ Konto utworzone!",nacText:"Dodaj teraz swój e-mail. Jeśli zapomnisz PIN-u, wyślemy na ten mail link do ustawienia nowego PIN-u. Bez maila zapomnianego PIN-u nie da się odzyskać.",nacAdd:"📧 Dodaj e-mail teraz",nacLater:"Później",addMail:"📧 Dodaj mail",confirmPin:"Potwierdź PIN-em",invalidEmail:"Wpisz poprawny mail z @",rememberPin:"Zapamiętaj PIN na tym urządzeniu",forgotPin:"Zapomniałem PIN-u",recoveryEmailLabel:"Mail do odzyskiwania PIN-u",forgotSend:"Wyślij mail",forgotNote:"Gdy mail przyjdzie, otwórz link i ustaw nowy 6-cyfrowy PIN jako hasło. Potem zaloguj się ID i nowym PIN-em.",recoverySave:"Zapisz mail",recoveryNote:"Po zapisaniu na ten mail przyjdzie wiadomość potwierdzająca. Otwórz link, a odzyskasz PIN mailem, gdy go zapomnisz.",recoverySent:"✅ Mail wysłany. Sprawdź skrzynkę.",recoverySaved:"✅ Wysłano mail potwierdzający. Otwórz link w wiadomości.",teacherIdPlaceholder:"np. yamada", teacherPinPlaceholder:"PIN",
     teacherIdLabel:"ID nauczyciela / 3–24 znaki: A-Z, a-z, 0-9, _ -", teacherPinLabel:"PIN (6 cyfr, tylko cyfry)",
     pinLengthLabel:"Długość PIN-u przy tworzeniu konta", pin4:"PIN 4-cyfrowy", pin6:"PIN 6-cyfrowy",
@@ -2268,8 +2276,8 @@ const I18N = {
     charTakenChooseAnother:"Pick another",
     opponent:"Opponent", oppCpu:"Fight the computer", oppHost:"Create 1 vs 1",
     oppJoin:"Join battle (code)", cpuStrength:"Computer strength",
-    cpuWeak:"weak (50% XP)", cpuNormal:"normal (100% XP)", cpuStrong:"strong (150% XP)",
-    cpuAdapt:"🤖 The computer adapts to your speed: win easily and it gets stronger, lose and it gets weaker.",
+    cpuWeak:"weak (50% XP)", cpuNormal:"normal (100% XP)", cpuStrong:"strong (150% XP)", cpuExtreme:"💀 extreme (200% XP)",
+    cpuAdapt:"🤖 The computer adapts to your speed: win easily and it gets stronger, lose and it gets weaker. 💀 Extreme is very fast and almost never makes mistakes!",
     progCpu:"🤖 Computer Lv{n} (grows with you)",
     battleNote:"{n} questions. Finish a question to attack! No mistakes and fast = more damage. HP 0 = you lose.",
     battleStart:"⚔️ Start battle", createBattleRoom:"⚔️ Create battle room",
@@ -2339,13 +2347,14 @@ const I18N = {
     chooseAvatar:"🎨 Choose your avatar", avatarLabel:"Avatar", avatarSaved:"✅ Avatar saved to your account", avatarSaveError:"⚠️ The avatar could not be saved to your account. It is saved on this device — choose it again to retry.",
     progTitle:"⭐ Your level", progLevel:"Level {n}", progNext:"{xp} XP to level {n}", progMax:"Max level! 👑",
     statGames:"Games", statWins:"Wins", statCorrect:"Correct answers", statStreak:"Best streak", statRaces:"Races", statBattles:"Battles",
-    progBadges:"🏅 Badges", progHow:"XP only for correct answers in races and battles: harder levels, no mistakes and speed give more. Computer: weak 50% XP, normal 100%, strong 150%. Playing every day gives a streak bonus of +10% per day (max +50%). Repeating the same set on the same day gives less XP. You get XP when the game ends. The computer's strength adapts to your speed.",
+    progBadges:"🏅 Badges", progHow:"XP only for correct answers in races and battles: harder levels, no mistakes and speed give more. Computer: weak 50% XP, normal 100%, strong 150%, extreme 200%. Playing every day gives a streak bonus of +10% per day (max +50%). Repeating the same set on the same day gives less XP. You get XP when the game ends. The computer's strength adapts to your speed.",
     progStreak:"🔥 {n}-day streak (XP +{pct}%)", badgeDays7:"7 days in a row", badgeDays14:"14 days in a row", badgeDays30:"30 days in a row",
     progSaveError:"⚠️ Your level could not be saved to your account. It is saved on this device.",
     progLevelUp:"🎉 Level {n}!", progNewBadge:"New badge!",
     badgeFirst:"First game", badgeFirstWin:"First win", badgeCorrect100:"100 correct", badgeCorrect500:"500 correct", badgeCorrect1000:"1000 correct",
     badgeStreak10:"Streak of 10 clean", badgeStreak20:"Streak of 20 clean", badgeGames10:"10 games", badgeGames50:"50 games", badgeWins10:"10 wins",
     badgePerfect:"Perfect game", badgeLevel10:"Level 10", badgeLevel25:"Level 25", badgeLevel50:"Level 50",
+    progExtremeBadges:"💀 Extreme badges", badgeExtreme1:"Beat Extreme", badgeExtreme5:"5 Extreme wins", badgeExtreme10:"10 Extreme wins", badgeExtremePerfect:"Flawless Extreme win",
     nacTitle:"✅ Account created!",nacText:"Add your email now. If you forget your PIN, we will send a link to set a new PIN to this email. Without an email, a forgotten PIN cannot be recovered.",nacAdd:"📧 Add email now",nacLater:"Later",addMail:"📧 Add email",confirmPin:"Confirm with PIN",invalidEmail:"Enter a valid email with @",rememberPin:"Remember PIN on this device",forgotPin:"Forgot PIN",recoveryEmailLabel:"Email for PIN recovery",forgotSend:"Send email",forgotNote:"When the email arrives, open the link and set a new 6-digit PIN as the password. Then log in with your ID and the new PIN.",recoverySave:"Save email",recoveryNote:"After saving, a confirmation email arrives. Open its link so you can recover your PIN by email.",recoverySent:"✅ Email sent. Check your inbox.",recoverySaved:"✅ Confirmation email sent. Open the link in it.",teacherIdPlaceholder:"e.g. yamada", teacherPinPlaceholder:"PIN",
     teacherIdLabel:"Teacher ID / 3–24 characters: A-Z, a-z, 0-9, _ -", teacherPinLabel:"PIN (6 digits only)",
     pinLengthLabel:"PIN length when creating an account", pin4:"4-digit PIN", pin6:"6-digit PIN",
@@ -3051,11 +3060,21 @@ const PROG_BADGES=[
   {id:"level50",icon:"👑",name:"badgeLevel50",test:(s,lv)=>lv>=50},
   {id:"days7",icon:"📅",name:"badgeDays7",test:s=>s.bestDayStreak>=7},
   {id:"days14",icon:"🗓️",name:"badgeDays14",test:s=>s.bestDayStreak>=14},
-  {id:"days30",icon:"💪",name:"badgeDays30",test:s=>s.bestDayStreak>=30}
+  {id:"days30",icon:"💪",name:"badgeDays30",test:s=>s.bestDayStreak>=30},
+  /* extreme badges: only for beating the extreme computer,
+     shown on their own shelf in the account panel */
+  {id:"extreme1",icon:"🔥",name:"badgeExtreme1",extreme:true,
+    test:s=>s.extremeWins>=1},
+  {id:"extreme5",icon:"⚡",name:"badgeExtreme5",extreme:true,
+    test:s=>s.extremeWins>=5},
+  {id:"extreme10",icon:"👑",name:"badgeExtreme10",extreme:true,
+    test:s=>s.extremeWins>=10},
+  {id:"extremePerfect",icon:"💀",name:"badgeExtremePerfect",
+    extreme:true,test:s=>s.extremePerfect>=1}
 ];
 const PROG_NUM_FIELDS=["xp","games","races","battles","wins","correct",
   "mistakes","correctChars","bestStreak","perfect",
-  "dayStreak","bestDayStreak"];
+  "dayStreak","bestDayStreak","extremeWins","extremePerfect"];
 let progStats=null, progStatsUid=null, progSaveError=false,
     progSaveChain=Promise.resolve(), progSession=null,
     progToastTimer=null;
@@ -3293,6 +3312,11 @@ function renderProgPanel(){
   const accuracy=denom?Math.round(s.correctChars/denom*100)+"%":"—";
   const stat=(v,label)=>
     `<div class="progstat"><b>${v}</b><span>${esc(label)}</span></div>`;
+  const badgeHtml=b=>
+    `<div class="progbadge${b.extreme?" extreme":""}`+
+    `${s.badges[b.id]?"":" locked"}">`+
+    `<span class="bico" aria-hidden="true">${b.icon}</span>`+
+    `<span class="bname">${esc(t(b.name))}</span></div>`;
   panel.innerHTML=
     `<div class="avatarpicker-title">${esc(t("progTitle"))}</div>`+
     `<div class="proghead"><div class="proglv"><div>Lv<b>${info.level}</b></div></div>`+
@@ -3319,10 +3343,13 @@ function renderProgPanel(){
         t("statRaces")+" / "+t("statBattles"))+
     `</div>`+
     `<div class="progbadgestitle">${esc(t("progBadges"))}</div>`+
-    `<div class="progbadges">`+PROG_BADGES.map(b=>
-      `<div class="progbadge${s.badges[b.id]?"":" locked"}">`+
-      `<span class="bico" aria-hidden="true">${b.icon}</span>`+
-      `<span class="bname">${esc(t(b.name))}</span></div>`).join("")+
+    `<div class="progbadges">`+
+      PROG_BADGES.filter(b=>!b.extreme).map(badgeHtml).join("")+
+    `</div>`+
+    `<div class="progbadgestitle extreme">`+
+      `${esc(t("progExtremeBadges"))}</div>`+
+    `<div class="progbadges">`+
+      PROG_BADGES.filter(b=>b.extreme).map(badgeHtml).join("")+
     `</div>`+
     `<p class="small proghow">${esc(t("progHow"))}</p>`+
     `<div class="small" id="progMsg" aria-live="polite">`+
@@ -3424,10 +3451,11 @@ function progAward(kind,result){
   s.bestDayStreak=Math.max(s.bestDayStreak,s.dayStreak);
   const streakPct=Math.min(50,s.dayStreak*10);
   /* computer strength: weak 50% XP, normal 100%, strong 150%,
-     so farming the easy computer cannot match beating the
-     strong one */
+     extreme 200%, so farming the easy computer cannot match
+     beating the strong or extreme one */
   const cpuFactor=ses.cpuStrength==="weak"?0.5:
-    ses.cpuStrength==="strong"?1.5:1;
+    ses.cpuStrength==="strong"?1.5:
+    ses.cpuStrength==="extreme"?2:1;
   const bonus=result==="win"?10:result==="draw"?3:0;
   let gain=Math.round((ses.xpRaw+bonus)*factor*cpuFactor*
     (1+streakPct/100));
@@ -3439,6 +3467,12 @@ function progAward(kind,result){
   s.correctChars+=ses.correctChars;
   s.bestStreak=Math.max(s.bestStreak,ses.bestStreak);
   if(ses.correct>=5&&ses.mistakes===0) s.perfect++;
+  /* extreme badges count only real wins over the extreme
+     computer; a flawless one also needs zero mistakes */
+  if(result==="win"&&ses.cpuStrength==="extreme"){
+    s.extremeWins++;
+    if(ses.mistakes===0) s.extremePerfect++;
+  }
   const level=progLevelInfo(s.xp).level;
   const newBadges=[];
   for(const b of PROG_BADGES)
@@ -6377,7 +6411,8 @@ function renderBattle(){
   const oppRec=state.players[battleOppId()];
   let oppName,oppChar;
   if(b.kind==="cpu"){
-    oppName=t("botName")+" Lv"+cpuLevel(b.cpuCps||b.cpuStartCps||1.8);
+    oppName=(b.cpuStrength==="extreme"?"💀 ":"")+t("botName")+
+      " Lv"+cpuLevel(b.cpuCps||b.cpuStartCps||1.8);
     oppChar=b.oppChar||CPU_CHAR;
   } else if(oppRec){
     const s=splitNickChar(oppRec.nickname);
@@ -6766,9 +6801,9 @@ function battleQuestionSetup(){
 }
 /* ---- adaptive computer ----
    The computer's typing speed follows the player: it starts
-   from the chosen strength (weak/normal/strong) or, once we
-   know the player, from their remembered skill, then drifts
-   toward the player's current pace (correct chars/sec,
+   from the chosen strength (weak/normal/strong/extreme) or,
+   once we know the player, from their remembered skill, then
+   drifts toward the player's current pace (correct chars/sec,
    mistakes counted against it) during the battle. Winning
    easily pushes it up, losing eases it off, so the player
    wins about half the games at every level of skill. There
@@ -6778,15 +6813,26 @@ function battleQuestionSetup(){
    on the account (stats.cpuSkill, logged-in) and locally
    (guests and as this device's copy). Parameters tuned by
    simulation: normal ~50% player wins from beginner to
-   7 chars/sec, weak easier, strong harder. */
-const CPU_BASE_CPS={weak:1.1,normal:1.8,strong:2.6};
-const CPU_LEVEL_FACTOR={weak:0.93,normal:1,strong:1.07};
+   7 chars/sec, weak easier, strong harder. Extreme is for
+   super-fast players: it starts far above strong, adapts
+   only within the extreme band (never easing below
+   CPU_EXTREME_FLOOR_CPS, so losing on purpose cannot soften
+   it into a normal computer), makes far fewer mistakes and
+   pays 200% XP, with its own badges for beating it. */
+const CPU_BASE_CPS={weak:1.1,normal:1.8,strong:2.6,extreme:3.6};
+const CPU_LEVEL_FACTOR={weak:0.93,normal:1,strong:1.07,extreme:1.16};
+const CPU_EXTREME_FLOOR_CPS=3.2;
 const CPU_PACE_FACTOR=1.13;
 function cpuClampCps(v){
   return Math.min(15,Math.max(0.35,Number(v)||0.35));
 }
 function cpuLevel(cps){ return Math.max(1,Math.round(cps*5)); }
-function cpuMistakeRate(cps){
+function cpuMistakeRate(cps,strength){
+  /* extreme almost never mistypes: at its starting speed it
+     errs about half as often as strong, and less as it speeds
+     up toward a very fast player */
+  if(strength==="extreme")
+    return Math.min(0.06,Math.max(0.005,0.16-0.04*cps));
   return Math.min(0.5,Math.max(0.02,0.5-0.13*cps));
 }
 function cpuStoredSkill(){
@@ -6798,7 +6844,11 @@ function cpuStoredSkill(){
 function cpuStartCps(strength){
   const skill=cpuStoredSkill();
   if(!skill) return CPU_BASE_CPS[strength]||CPU_BASE_CPS.normal;
-  return cpuClampCps(skill*(CPU_LEVEL_FACTOR[strength]||1));
+  const cps=cpuClampCps(skill*(CPU_LEVEL_FACTOR[strength]||1));
+  /* extreme never starts soft, even for a player whose
+     remembered skill is still low */
+  return strength==="extreme"
+    ?Math.max(CPU_BASE_CPS.extreme,cps):cps;
 }
 /* the player's effective pace this battle: correct chars per
    second (partial question included), mistakes counting
@@ -6829,6 +6879,9 @@ function cpuAdaptTick(b,dt){
   const hp=battleHp(),hpMax=battleHpMax()||1;
   const lead=Math.max(-0.6,Math.min(0.6,(hp.me-hp.opp)/hpMax));
   target=cpuClampCps(target*(1+lead*0.3));
+  /* extreme adapts, but only within the extreme band */
+  if(b.cpuStrength==="extreme")
+    target=Math.max(CPU_EXTREME_FLOOR_CPS,target);
   /* drift toward the target, never jump (~3s time constant) */
   const k=1-Math.exp(-dt/3);
   b.cpuCps=cpuClampCps(b.cpuCps+(target-b.cpuCps)*k);
@@ -6920,7 +6973,7 @@ function startCpuTimer(){
     b.cpuChars+=b.cpuCps*(0.7+Math.random()*0.6)*dt;
     if(b.cpuChars<q[1].length) return;
     b.cpuChars=0;
-    b.cpuQMistakes=Math.random()<cpuMistakeRate(b.cpuCps)
+    b.cpuQMistakes=Math.random()<cpuMistakeRate(b.cpuCps,b.cpuStrength)
       ?1+Math.floor(Math.random()*2):0;
     b.cpuMistakes+=b.cpuQMistakes;
     const dmg=battleDamage(b.cpuQMistakes,
