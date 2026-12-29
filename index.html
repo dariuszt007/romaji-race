@@ -1198,6 +1198,9 @@
     border-radius:26px;box-shadow:0 24px 60px rgba(7,60,120,.45)}
   footer{color:#ffffff;font-weight:800;
     text-shadow:0 2px 8px rgba(0,90,30,.65)}
+  .home-note{margin:16px auto 0;text-align:center;color:#ffffff;
+    font-size:clamp(11.5px,3.4vw,13.5px);font-weight:800;line-height:1.4;
+    text-shadow:0 2px 8px rgba(0,60,120,.75)}
 
   /* account: small round login icon in the home header corner,
      the whole account panel lives in a modal (moved out of the
@@ -1381,6 +1384,7 @@
         <p id="modeBattleDesc" data-i18n="battleDesc">キャラクターで バトル！</p>
       </div>
     </div>
+    <p class="home-note" data-i18n="homeGuestNote">🔒 ゲームを つくれるのは ログインした人だけ。ゲストは はいるだけだよ。</p>
   </section>
 
   <!-- ===== BATTLE SETUP ===== -->
@@ -2006,6 +2010,7 @@ const I18N = {
     title:"ローマ字アリーナ",
     teacher:"レース", teacherDesc:"レースを つくる",
     battle:"たたかい", battleDesc:"キャラクターで バトル！",
+    homeGuestNote:"🔒 ゲームを つくれるのは ログインした人だけ。ゲストは はいるだけだよ。",
     battleSetup:"⚔️ たたかい", chooseChar:"キャラクターを えらんでね",
     groupAnime:"🌸 アニメ", groupJapanese:"⛩️ にほん",
     groupSlavic:"🏰 スラヴ", groupPolish:"🦅 ポーランド",
@@ -2126,6 +2131,7 @@ const I18N = {
     title:"Romaji Arena",
     teacher:"Wyścig", teacherDesc:"Utwórz wyścig",
     battle:"Walka", battleDesc:"Bitwa postaci!",
+    homeGuestNote:"🔒 Tworzenie gier: tylko zalogowani. Gość może tylko dołączyć.",
     battleSetup:"⚔️ Walka", chooseChar:"Wybierz swoją postać",
     groupAnime:"🌸 Anime", groupJapanese:"⛩️ Japońskie",
     groupSlavic:"🏰 Słowiańskie", groupPolish:"🦅 Polskie",
@@ -2247,6 +2253,7 @@ const I18N = {
     title:"Romaji Arena",
     teacher:"Race", teacherDesc:"Create a race",
     battle:"Battle", battleDesc:"Character battle!",
+    homeGuestNote:"🔒 Only logged-in users can create games. Guests can only join.",
     battleSetup:"⚔️ Battle", chooseChar:"Choose your character",
     groupAnime:"🌸 Anime", groupJapanese:"⛩️ Japanese",
     groupSlavic:"🏰 Slavic", groupPolish:"🦅 Polish",
